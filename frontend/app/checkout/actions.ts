@@ -7,6 +7,16 @@ import {priceBasket} from "@/lib/server/payments/order";
 import {newOrderReference,savePendingOrder} from "@/lib/server/payments/order-session";
 import {variantById} from "@/content/commerce";
 import {HONEYPOT_FIELD} from "@/lib/enquiry";
+import {commerceCall,commerceEnabled,rememberOrderToken} from "@/lib/server/commerce-api";
+import {orderHref} from "@/lib/navigation";
+
+/** Customer-facing wording for order-creation failures; the API's own message is used where it is already plain. */
+function orderErrorMessage(code:string,message:string){
+ if(["no_distributor_available","distributor_unavailable","insufficient_stock","product_unavailable"].includes(code))return message;
+ if(code==="invalid_input")return `Please check your details: ${message}`;
+ if(code==="rate_limited")return "Too many orders from this connection. Please try again later.";
+ return "Your order could not be placed right now. Your basket has been kept; please try again shortly.";
+}
 export type CheckoutState={status:"idle"|"invalid"|"error";message?:string;errors?:Record<string,string>};
 const schema=checkoutDetailsSchema.extend({
  notes:z.string().trim().max(500,"Use 500 characters or fewer."),
@@ -29,6 +39,19 @@ export async function submitCheckout(_previous:CheckoutState,form:FormData):Prom
  if(!parsed.success||new Set(parsed.data.map(l=>l.variantId)).size!==parsed.data.length)return {status:"error",message:"Your basket is empty or has invalid items. Please review it before continuing."};
  if(priceBasket(parsed.data).unpriced.length>0)return {status:"error",message:"Some items in your basket are no longer sold online. Please review your basket."};
  const c=details.data;
+ if(commerceEnabled()){
+  // D-144: the order lives in the commerce API, which re-prices it, checks stock and picks the distributor.
+  const key=String(form.get("idempotencyKey")??"");
+  const result=await commerceCall<{order:{orderNumber:string};accessToken:string}>("/orders",{method:"POST",idempotencyKey:/^[A-Za-z0-9_-]{16,80}$/.test(key)?key:crypto.randomUUID(),body:{
+   lines:parsed.data.map(l=>({productId:l.variantId,quantity:l.quantity})),
+   contact:{name:c.name,email:c.email,phone:c.phone},
+   delivery:{address:c.address,city:c.city,state:c.state,notes:c.notes||undefined},
+  }});
+  if(!result.ok)return {status:"error",message:orderErrorMessage(result.error.code,result.error.message)};
+  await rememberOrderToken(result.data.order.orderNumber,result.data.accessToken);
+  await saveCheckoutProfile({name:c.name,email:c.email,phone:c.phone,address:c.address,city:c.city,state:c.state});
+  redirect(orderHref(result.data.order.orderNumber));
+ }
  await savePendingOrder({orderRef:newOrderReference(),customer:{name:c.name,email:c.email,phone:c.phone,address:c.address,city:c.city,state:c.state,notes:c.notes},lines:parsed.data});
  await saveCheckoutProfile({name:c.name,email:c.email,phone:c.phone,address:c.address,city:c.city,state:c.state});
  redirect("/checkout/pay");

@@ -131,7 +131,9 @@ export function storefrontRouter({ db, guards, context }) {
       number: request.params.number,
       token: typeof request.query.t === "string" ? request.query.t : null,
       secret: context.secret, siteUrl: context.siteUrl, brand: context.brand,
-      authorised: async (row) => Boolean(user && (user.role === "admin" || row.customer_id === user.id || row.distributor_id === user.id)),
+      // The order's own guest token also opens its receipt (D-144), so guests reach it from their order page.
+      authorised: async (row) => Boolean(user && (user.role === "admin" || row.customer_id === user.id || row.distributor_id === user.id))
+        || sameToken(orderToken(context.secret, row.order_id), request.get("x-order-token")),
     });
     response.json({ receipt });
   }));

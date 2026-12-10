@@ -30,6 +30,8 @@ export type RouteKey =
   | "driverSupport"
   | "admin"
   | "checkout"
+  | "orders"
+  | "receipts"
   | "deliveryReturns"
   | "faqs"
   | "terms"

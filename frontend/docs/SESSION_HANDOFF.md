@@ -1,5 +1,7 @@
 # Session Handoff
 
+**Commerce storefront (D-144), 2026-12-10:** with `COMMERCE_API=enabled` + `API_URL`, checkout creates real API orders; `/orders/<number>` tracks/pays/cancels; `/receipts/<number>` gives PDF/PNG/WhatsApp. Local data: `node backend/scripts/seed-local-commerce.mjs`. Journeys: `scripts/commerce-check.config.mjs`. Next: distributor, driver and admin dashboards on the API (pages still show sample data).
+
 **Commerce backend (D-143), 2026-12-10:** branch `feat/commerce-platform`. Migration 007 adds the `commerce` schema; `/api/v1` now serves storefront, `/me`, `/distributor`, `/driver` and `/admin` routes when `COMMERCE_TOKEN_SECRET` is set (local `.env.docker` has one). Reference: `docs/COMMERCE_PLATFORM.md`. Tests: `npm test` and `npm run test:compose` in `backend/`. Next: connect Next.js (generic gateway for `/api/v1/*`, checkout on `POST /orders`, tracking, four dashboards, admin console, receipt PDF/PNG from the API). Owner inputs needed: delivery fees, commission, bank details, Paystack test key, email provider.
 
 **Certificates (D-142), 2026-12-10:** homepage `CertificatesSection` shows NAFDAC 01-3901L + two lab Certificates of Analysis from `content/certificates.ts`, gated by verified claims and expiry (`canShowCertificateDocument`). Only redacted image-only copies are public; regenerate with `node scripts/prepare-certificates.mjs` from git-ignored originals in `frontend/certificate/`. Pending: owner visual review; decide which existing lab claims the reports support.

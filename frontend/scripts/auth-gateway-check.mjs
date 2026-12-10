@@ -6,7 +6,9 @@ import * as net from "node:net";
 import vm from "node:vm";
 import ts from "typescript";
 const load=(file,modules)=>{const exports={};vm.runInNewContext(ts.transpileModule(readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports,require:id=>{if(id in modules)return modules[id];throw new Error(`unexpected import ${id}`);},process:{env:{}},console:{error(){}},URL,Headers,Request,Response,AbortSignal,JSON,Number,Object,Set});return exports;};
-const api=load('lib/server/api.ts',{'server-only':{},'next/headers':{}});
+// api.ts imports the account vocabularies (D-138) for its shape check.
+const accounts=load('content/accounts.ts',{});
+const api=load('lib/server/api.ts',{'server-only':{},'next/headers':{},'@/content/accounts':accounts});
 const gateway=load('lib/server/auth-gateway.ts',{'server-only':{},'node:net':net,'@/lib/server/api':api});
 const env={API_URL:'http://api.internal:4000'};
 const origin='http://127.0.0.1:3100';

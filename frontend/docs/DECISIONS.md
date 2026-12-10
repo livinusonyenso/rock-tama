@@ -354,3 +354,14 @@ PostgreSQL, Docker Compose, ECR and deployment require separate owner approval a
 - **Admin status changes** go through `auth.set_account_status()` (SECURITY DEFINER, audited); the API role still has no UPDATE on `auth.users`. Driver ID numbers stay write-only (D-138).
 - **Notifications:** outbox table plus an in-process worker. Only email can be live (Resend, `NOTIFY_LIVE=enabled`); SMS, WhatsApp and push are recorded as `sandbox` until providers are approved.
 - **Defaults charge nothing:** delivery fee, commission and bank details start unconfigured; the owner sets real values in the admin settings.
+
+## D-144 — Customer storefront on the commerce API
+
+**APPROVED 2026-12-10 (owner's platform brief: continue phase by phase without per-step approval; extend, don't rebuild).**
+
+- **Switch:** `COMMERCE_API=enabled` in the frontend turns the commerce pages on. Unset (the current Vercel staging), the D-124 cookie checkout runs unchanged; 188 existing checkout/payment/receipt browser checks pass in that mode. This keeps every deployment working while the API is rolled out.
+- **No general proxy:** pages read through Server Components and write through Server Actions (`lib/server/commerce-api.ts`). Writes forward the browser's Origin (Next.js already checks it for actions) so Express applies its own allow-list; only the session cookie crosses. Rejected alternative: a catch-all `/api/v1/*` gateway (more surface, and client code would talk to the API directly).
+- **Guest access:** the order token from `POST /orders` lives in the httpOnly cookie `rt_order_access`, never in URLs. **API change:** `GET /receipts/:number` also accepts that order's own `X-Order-Token`, so guests reach their receipt from the order page (integration test added; a token for another order is refused).
+- **Payment truth stays server-side:** the order page shows only what the API verified. The Paystack return page redirects to the order page; it cannot verify (no Origin on a top-level GET), so the webhook or the customer's "Check payment status" action does. The sandbox outcome buttons appear only when the API's test gateway is active and say no money is charged.
+- **Receipts:** view, PDF (shared dependency-free writer, now `textReceiptPdf`), PNG (Next.js `ImageResponse`, no new dependency; currency spelt NGN because the built-in font lacks ₦), print, and WhatsApp (formatted message + secure link; WhatsApp is not relied on to attach files).
+- **Routes:** `orders` and `receipts` registered in `content/routes.ts`; links use `orderHref()` / `receiptHref()`. Dynamic pages use one placeholder `generateStaticParams` entry plus `connection()` so nothing order-specific is prerendered.

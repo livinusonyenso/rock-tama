@@ -36,6 +36,16 @@ Never run `docker compose down --volumes` unless you intend to delete the databa
 
 Orders, stock, payments, receipts, driver matching, deliveries and the admin back office run in the Express API when `COMMERCE_TOKEN_SECRET` is set in `.env.docker` (`openssl rand -hex 32`). Payments use a labelled sandbox gateway until `PAYSTACK_SECRET_KEY` is set; notifications are recorded but not sent until a provider is configured. See [COMMERCE_PLATFORM.md](frontend/docs/COMMERCE_PLATFORM.md) for the data model, workflow, matching algorithm and API.
 
+### Storefront on the commerce API (D-144)
+
+Add `COMMERCE_API=enabled` to `frontend/.env.local` (next to `API_URL`), then give the demo distributor stock and put the demo driver online (local API only):
+
+```bash
+node backend/scripts/seed-local-commerce.mjs
+```
+
+Checkout then creates real local orders; pay with the labelled sandbox (no money moves) and open the receipt from the order page.
+
 ## Local demo accounts
 
 With the local Docker stack running, run these commands from the repository root using Node.js 26.13.1.

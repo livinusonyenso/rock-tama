@@ -34,6 +34,8 @@ export const routes: Record<RouteKey, RouteDefinition> = {
   terms: { status: "planned", path: "/terms" },
   privacy: { status: "planned", path: "/privacy" },
   checkout: { status: "live", path: "/checkout" }, // D-121: the cart and checkout are one page; /cart redirects here
+  orders: { status: "live", path: "/orders" }, // D-144: /orders/<number> tracking + payment (commerce API)
+  receipts: { status: "live", path: "/receipts" }, // D-144: /receipts/<number> view, PDF, PNG, WhatsApp share
 };
 
 /**

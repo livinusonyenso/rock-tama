@@ -3,8 +3,8 @@
 Backend for customers, distributors, drivers and admins: orders, stock, payments, receipts, logistics,
 notifications and finance. Express in `backend/src`, PostgreSQL schema `commerce` (migration `007_commerce.sql`).
 
-**Status:** backend implemented and tested against real PostgreSQL. The Next.js pages still use the earlier
-cookie-based checkout (D-124) and are **not yet connected** to this API; see "Not done yet".
+**Status:** backend implemented and tested against real PostgreSQL. With `COMMERCE_API=enabled` the storefront's
+customer journey uses it (D-144: checkout, order tracking, payment, receipts). Role dashboards are not connected yet.
 
 ## Running it
 
@@ -162,8 +162,9 @@ audit history), `GET /orders` (`?status=&distributorId=&customerId=&driverId=&pa
 
 | Item | Status |
 | --- | --- |
-| Next.js pages using this API (checkout, tracking, dashboards for all four roles, admin console) | ❌ next phase; the frontend gateway forwards only `/auth/*` today |
-| Receipt PDF/PNG rendering from this data | 🟡 the API returns the full receipt and share text; the existing PDF code still reads the old flow |
+| Customer pages: checkout → order → pay → track → receipt (D-144) | ✅ with `COMMERCE_API=enabled`; 108 browser checks against the local API |
+| Receipt view, PDF, PNG, print, WhatsApp share (D-144) | ✅ `/receipts/<number>`; guest access via the order token (API change in D-144) |
+| Dashboards for distributors, drivers and admins on this API | ❌ next phase (pages still show sample data) |
 | Password recovery, phone/email verification | ❌ needs an email/SMS provider |
 | Real email | 🔑 Resend key + `NOTIFY_LIVE=enabled` |
 | SMS, WhatsApp Business, push | 🔑 no provider integrated; messages are recorded as `sandbox` |
@@ -173,3 +174,25 @@ audit history), `GET /orders` (`?status=&distributorId=&customerId=&driverId=&pa
 | Proof photo upload | 🟡 accepts an HTTPS URL; no storage bucket yet |
 | Driver pay rules | ❌ the dashboard shows delivery fees collected, labelled as not a pay rule |
 | Real delivery fees, commission and bank details | 🔑 owner must set them; the defaults charge nothing |
+
+## Storefront pages (D-144)
+
+Enabled with `COMMERCE_API=enabled` (plus `API_URL`) in the frontend. Unset, the earlier cookie checkout runs unchanged.
+
+| Page | What it does |
+| --- | --- |
+| `/checkout` | Same form. Submitting creates the order (`POST /orders` with a per-attempt `Idempotency-Key`); the API re-prices it, reserves stock and chooses the distributor. |
+| `/orders/<number>` | Status tracker, full total with delivery fee, pay by card (Paystack or the labelled sandbox) or bank transfer, cancel while unpaid, delivery code once a driver is on the way. Refreshes every 15 s while open. |
+| `/orders` | A signed-in customer's history plus guest orders from this browser. |
+| `/receipts/<number>` | Receipt with PDF and PNG downloads, print and WhatsApp share (message + secure link). |
+| `/checkout/complete?order=` | Paystack return: sends the customer to the order page; it never decides the outcome. |
+
+How the frontend calls the API: `frontend/lib/server/commerce-api.ts`. Server Components read and Server Actions write;
+the browser never calls Express and there is no general proxy. Writes forward the browser's `Origin` (already
+checked by Next.js for Server Actions); only the session cookie is forwarded. A guest's order token is kept in the
+httpOnly cookie `rt_order_access` (last 10 orders, 30 days) and never appears in a URL.
+
+Local data for trying it: `node backend/scripts/seed-local-commerce.mjs` gives the demo distributor a profile and stock
+and puts the demo driver online (local API only). Browser journeys:
+`COMMERCE_API=enabled npm run verify:visual -- --kind functional --section commerce-guest-sandbox-paid` (see
+`frontend/scripts/commerce-check.config.mjs`).

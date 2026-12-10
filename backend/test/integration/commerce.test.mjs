@@ -216,6 +216,9 @@ test("commerce: checkout, payment, receipts, stock, matching, delivery, tenancy 
     assert.match(shared.body.receipt.whatsappShareUrl, /^https:\/\/wa\.me\/\?text=/);
     assert.match(decodeURIComponent(shared.body.receipt.whatsappShareUrl), /TEST PAYMENT/);
     assert.equal((await api(`/receipts/${receiptNumber}`, { as: rival })).status, 404);
+    // D-144: the order's own guest token opens its receipt; a token for another order does not.
+    assert.equal((await api(`/receipts/${receiptNumber}`, { token: guestOrder.token })).status, 200);
+    assert.equal((await api(`/receipts/${receiptNumber}`, { token: "x".repeat(43) })).status, 404);
   });
 
   await t.test("tenant isolation between distributors", async () => {
