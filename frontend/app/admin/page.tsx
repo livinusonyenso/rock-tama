@@ -11,6 +11,9 @@ import { Icon } from "@/components/icons/Icon";
 import { adminCopy } from "@/content/admin";
 import { DEMO_PERIOD, channels, dailyOrders, dailySales, kpis, lowStock, recentOrders, topProducts, type OrderStatus } from "@/content/admin-demo";
 import { readAdminSession } from "@/lib/server/admin/auth";
+import { liveAdmin } from "@/lib/server/admin-console";
+import { ConsoleShell } from "@/components/admin/ConsoleShell";
+import { ConsoleOverview } from "@/components/admin/ConsoleOverview";
 
 export const metadata: Metadata = { title: "Admin dashboard", robots: { index: false, follow: false } };
 
@@ -24,8 +27,26 @@ const comingSoon = (label: string) => (
   <span data-coming-soon className="inline-flex cursor-default items-center gap-1 text-sm font-semibold text-ink-500">{label}<span className="text-xs font-normal">({adminCopy.comingSoon})</span></span>
 );
 
-/** /admin (D-128): protected by proxy.ts; the session is checked again here (defence in depth). */
-export default function AdminDashboardPage() {
+/**
+ * /admin: the live console for an approved API admin when the commerce API is on (D-147); otherwise the D-128
+ * demo dashboard, protected by proxy.ts with its session checked again here (defence in depth).
+ */
+export default function AdminPage() {
+  return (
+    <Suspense fallback={<p className="p-8 text-center" role="status">Loading admin…</p>}>
+      <AdminEntry />
+    </Suspense>
+  );
+}
+
+async function AdminEntry() {
+  const admin = await liveAdmin();
+  if (admin) return <ConsoleShell current="/admin" adminName={admin.name}><ConsoleOverview /></ConsoleShell>;
+  if (!(await readAdminSession())) redirect("/auth/admin");
+  return <DemoDashboard />;
+}
+
+function DemoDashboard() {
   const labels = dailySales.map((_, i) => `${DEMO_PERIOD.startDay + i} ${DEMO_PERIOD.month}`);
   return (
     <AdminShell account={<Suspense fallback={<span className="size-11" />}><AdminAccount /></Suspense>}>

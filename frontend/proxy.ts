@@ -15,6 +15,11 @@ export function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   if (path === "/admin" || path.startsWith("/admin/") || path === "/auth/admin") {
     const signedIn = verifyAdminSession(request.cookies.get(ADMIN_COOKIE)?.value) !== null;
+    // D-147: with the commerce API on, an Express session may belong to an admin. The pages confirm the role
+    // with the API (liveAdmin) and the API checks it again on every call; here we only avoid a pointless redirect.
+    // Cookie names as in lib/server/api.ts SESSION_COOKIE_NAMES (not imported: that module is server-only).
+    const apiSession = process.env.COMMERCE_API === "enabled" && ["__Host-rocktama_session", "rocktama_session"].some((name) => request.cookies.has(name));
+    if (path !== "/auth/admin" && !signedIn && apiSession) return NextResponse.next();
     if (path === "/auth/admin") return signedIn ? NextResponse.redirect(new URL("/admin", request.url)) : NextResponse.next();
     if (!signedIn) {
       const login = new URL("/auth/admin", request.url);

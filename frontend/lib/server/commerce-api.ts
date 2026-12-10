@@ -145,6 +145,19 @@ export async function commerceCall<T>(path: `/${string}`, { method = "GET", body
   }
 }
 
+/** A non-JSON GET (the admin CSV export, D-147), with the same session forwarding. Null when unavailable. */
+export async function commerceRaw(path: `/${string}`, env: NodeJS.ProcessEnv = process.env): Promise<Response | null> {
+  const base = commerceEnabled(env) ? apiBaseUrl(env) : null;
+  if (!base) return null;
+  const jar = await cookies();
+  const session = sessionCookieHeader(jar.getAll().map(({ name, value }) => `${name}=${value}`).join("; "));
+  try {
+    return await fetch(`${base}/api/v1${path}`, { headers: session ? { cookie: session } : {}, redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(20_000) });
+  } catch {
+    return null;
+  }
+}
+
 // ── Guest order access ───────────────────────────────────────────────────────────────────────────────────
 
 const ACCESS_COOKIE = "rt_order_access";
@@ -288,3 +301,29 @@ export type DriverOrder = Omit<CustomerOrder, "payment" | "payments" | "delivery
   customer: { name: string; phone?: string };
   distributor: { businessName: string; pickupAddress: string; pickupState: string; pickupLat: string | null; pickupLng: string | null };
 };
+
+/** Admin API views (D-147). Postgres counts and sums arrive as strings. */
+type Count = number | string;
+export type AdminOrderRow = { orderNumber: string; status: OrderStatus; statusLabel: string; totalKobo: number; createdAt: string; deliveryCity: string; deliveryState: string; customerName: string; paymentStatus: string | null; needsReview: boolean };
+export type AdminOrder = DistributorOrder & {
+  customer: { name: string; email: string; phone: string; id: string | null };
+  distributor: { id: string; businessName: string; pickupAddress: string; pickupState: string };
+  deliveryCodeLocked: boolean; commissionKobo: number; needsReview: boolean;
+  audit: { action: string; actor_id: string | null; detail: unknown; created_at: string }[];
+};
+export type AdminPayment = { reference: string; provider: "paystack" | "test" | "bank_transfer"; amount_kobo: number; status: string; channel: string | null; verified_at: string | null; transfer_narration: string | null; transfer_submitted_at: string | null; failure_reason: string | null; created_at: string; order_number: string; contact_name: string };
+export type AdminUser = { id: string; email: string; name: string; company: string | null; phone: string | null; location: string | null; role: "customer" | "driver" | "distributor" | "admin"; status: "pending" | "approved" | "suspended" | "rejected"; vehicleType: string | null; createdAt: string };
+export type FinanceSummary = {
+  period: { from: string; to: string };
+  payments: { successful: Count; failed: Count; invalid: Count; pending: Count; collectedKobo: Count; testCollectedKobo: Count };
+  revenue: { productKobo: Count; deliveryFeesKobo: Count; commissionKobo: Count; ordersNeedingReview: Count };
+  byDistributor: { distributorId: string; businessName: string; orders: Count; grossKobo: Count; commissionKobo: Count }[];
+  reconciliation: { amountMismatches: Count; progressedWithoutPayment: Count; paidWithoutReceipt: Count };
+};
+export type Settlement = { id: string; business_name: string; period_start: string; period_end: string; order_count: number; gross_kobo: Count; commission_kobo: Count; net_kobo: Count; status: "pending" | "paid"; paid_reference: string | null; paid_at: string | null };
+export type Logistics = {
+  drivers: { id: string; name: string; phone: string | null; vehicleType: string | null; accountStatus: string; availability: DriverAvailability; location: { lat: string; lng: string; at: string } | null; managedBy: string; capacityUnits: number; delivered: Count }[];
+  queue: { orderNumber: string; deliveryState: string; createdAt: string; matchAttempts: number; nextMatchAt: string | null }[];
+  active: { orderNumber: string; status: OrderStatus; statusLabel: string; deliveryCity: string; driverName: string; assignedAt: string }[];
+};
+export type AdminProduct = { id: string; name: string; detail: string; category: "bottle" | "pack" | "carton"; size_ml: number; bottles_per_unit: number; load_units: number; price_kobo: number | null; image_path: string | null; active: boolean };

@@ -67,6 +67,7 @@ export function commerceJourneys() {
     },
     ...distributorJourneys(main),
     ...driverJourneys(main),
+    ...adminJourneys(placeOrder),
   ];
 }
 
@@ -198,6 +199,88 @@ function driverJourneys(main) {
         { type: { selector: "input[name=capacityUnits]", text: "200" } }, { click: "section[aria-labelledby=delivery-settings] button[type=submit]" },
         { waitFor: "/saved|error|invalid/i.test(document.querySelector('section[aria-labelledby=delivery-settings] [data-form-result]')?.textContent ?? '')" }],
       expect: [{ name: "delivery settings save through the API", js: "/Vehicle details saved/.test(document.querySelector('section[aria-labelledby=delivery-settings] [data-form-result]').textContent)" }],
+    },
+  ];
+}
+
+/** D-147: the local operator-created admin (admin.demo@example.test) runs the live console against the API. */
+function adminJourneys(placeOrder) {
+  const login = [{ navigate: "/account/login" }, { waitFor: "!!document.querySelector('form[aria-label=\"Account login\"] button[type=submit]:not([disabled])')" },
+    { type: { selector: "#auth-email", text: "admin.demo@example.test" } }, { type: { selector: "#auth-password", text: "RockTama-Local-Demo-Only!" } },
+    { click: "form[aria-label=\"Account login\"] button[type=submit]" }, { waitFor: "location.pathname==='/admin' && !!document.querySelector('[data-console-overview]')", timeout: 30000 }];
+  const base = { page: "home", kind: "functional", selector: "main", viewports: ["desktop"] };
+  const result = (scope) => `document.querySelector('${scope} [data-form-result]')?.dataset.formResult`;
+  // Guest places an order, chooses bank transfer and reports it as sent; the order number is kept for the admin.
+  const guestTransfer = [...placeOrder,
+    { waitFor: "!!document.querySelector('[data-payment-panel]:not([disabled]) button[value=bank_transfer]')" }, { click: "[data-payment-panel] button[value=bank_transfer]" },
+    { waitFor: "!!document.querySelector('#transfer-narration')" }, { click: "[data-transfer-details] button" }, { waitFor: "!!document.querySelector('[data-transfer-submitted]')" },
+    { evaluate: "sessionStorage.setItem('transferOrder',location.pathname.split('/').pop());sessionStorage.setItem('transferTotal',document.querySelector('[data-order-total]').textContent);true" }];
+  const openTransferOrder = [{ evaluate: "location.href='/admin/orders/'+sessionStorage.getItem('transferOrder');true" }, { waitFor: "!!document.querySelector('[data-transfer-review] button[type=submit]:not([disabled])')" }];
+  return [
+    {
+      ...base, name: "commerce-admin-overview", viewports: ["mobile", "desktop"], actions: [{ clearCookies: true }, ...login],
+      expect: [
+        { name: "approved API admin gets the live console, not the demo", js: "!!document.querySelector('[data-admin-console]') && !document.querySelector('[data-demo-notice]') && document.querySelectorAll('[data-admin-console] nav a[href^=\"/admin\"]').length>=7" },
+        { name: "overview shows verified money, review queues and logistics", js: "['#money-heading','#transfers-heading','#review-heading','#logistics-heading'].every(s=>!!document.querySelector(s))" },
+      ],
+    },
+    {
+      ...base, name: "commerce-admin-lookup",
+      actions: [{ clearCookies: true }, ...login, { navigate: "/admin/orders" }, { waitFor: "!!document.querySelector('[data-order-row]')" },
+        { evaluate: "sessionStorage.setItem('lookup',document.querySelector('[data-order-row]').dataset.orderRow);true" },
+        { evaluate: "const i=document.querySelector('form[role=search] input[name=q]');i.value=sessionStorage.getItem('lookup');i.form.requestSubmit();true" },
+        { waitFor: "location.pathname==='/admin/orders/'+sessionStorage.getItem('lookup') && !!document.querySelector('[data-admin-order]')" }],
+      expect: [{ name: "lookup by order number opens that order with payments and audit trail", js: "!!document.querySelector('#payments-heading') && !!document.querySelector('#audit-heading') && !!document.querySelector('[data-admin-total]')" }],
+    },
+    {
+      ...base, page: "checkout", name: "commerce-admin-transfer-wrong-amount",
+      actions: [{ clearCookies: true }, ...guestTransfer, ...login, ...openTransferOrder,
+        { type: { selector: "[data-transfer-review] input[name=amount]", text: "100" } }, { type: { selector: "[data-transfer-review] input[name=bankReference]", text: "TEST-WRONG-1" } },
+        { click: "[data-transfer-review] form button[type=submit]" }, { waitFor: `!!${result("[data-transfer-review] form")} && ${result("[data-transfer-review] form")}!=='idle' || !document.querySelector('[data-transfer-review]')` },
+        { evaluate: `sessionStorage.setItem('wrongResult',${result("[data-transfer-review] form")} ?? 'gone');true` },
+        { evaluate: "location.reload();true" }, { waitFor: "!!document.querySelector('[data-admin-order]')" }],
+      expect: [
+        { name: "a transfer amount that differs from the total is NOT marked paid", js: "document.querySelector('[data-admin-order]').dataset.orderStatus==='received' && !document.querySelector('[data-payment=paid]') && !!document.querySelector('[data-payment=invalid]')" },
+        { name: "the order is flagged for review", js: "!!document.querySelector('#review-heading')" },
+      ],
+    },
+    {
+      ...base, page: "checkout", name: "commerce-admin-transfer-verified",
+      actions: [{ clearCookies: true }, ...guestTransfer, ...login, ...openTransferOrder,
+        { evaluate: "const i=document.querySelector('[data-transfer-review] input[name=amount]');i.value=sessionStorage.getItem('transferTotal');true" },
+        { type: { selector: "[data-transfer-review] input[name=bankReference]", text: "TEST-EXACT-1" } },
+        { click: "[data-transfer-review] form button[type=submit]" }, { waitFor: "!!document.querySelector('[data-payment=paid]')", timeout: 30000 }],
+      expect: [
+        { name: "exact amount + bank reference marks the order paid and issues a receipt", js: "document.querySelector('[data-admin-order]').dataset.orderStatus!=='received' && !!document.querySelector('[data-admin-order] a[href^=\"/receipts/RT-RCT-\"]')" },
+        { name: "the check is in the audit trail", js: "/payment\\.transfer_check/.test(document.querySelector('#audit-heading').parentElement.textContent)" },
+      ],
+    },
+    {
+      ...base, name: "commerce-admin-finance",
+      actions: [{ clearCookies: true }, ...login, { navigate: "/admin/finance" }, { waitFor: "!!document.querySelector('[data-reconciliation]')" }],
+      expect: [
+        { name: "finance shows verified totals and reconciliation", js: "!!document.querySelector('[data-reconciliation]') && /Collected \\(verified\\)/.test(document.querySelector('main').textContent)" },
+        { name: "CSV export downloads a real CSV with no-store", server: async ({ evaluate }) => (await evaluate("(async()=>{const r=await fetch(document.querySelector('[data-finance-csv]').getAttribute('href'));const t=await r.text();return r.ok && r.headers.get('content-type').startsWith('text/csv') && r.headers.get('cache-control').includes('no-store') && t.startsWith('payment_reference,')})()")) === true },
+      ],
+    },
+    {
+      ...base, name: "commerce-admin-pages",
+      actions: [{ clearCookies: true }, ...login,
+        { navigate: "/admin/payments" }, { waitFor: "!!document.querySelector('[data-admin-payments]')" }, { evaluate: "sessionStorage.setItem('p1',String(!!document.querySelector('[data-payment-row]')));true" },
+        { navigate: "/admin/logistics" }, { waitFor: "!!document.querySelector('[data-logistics-drivers]')" },
+        { navigate: "/admin/users?role=distributor" }, { waitFor: "!!document.querySelector('[data-admin-users]')" }, { evaluate: "sessionStorage.setItem('u1',String(!!document.querySelector('[data-user=\"distributor.demo@example.test\"]')));true" },
+        { navigate: "/admin/settings" }, { waitFor: "!!document.querySelector('[data-setting=delivery_fee]')" }],
+      expect: [{ name: "payments, logistics, accounts and settings load from the API", js: "sessionStorage.getItem('p1')==='true' && sessionStorage.getItem('u1')==='true' && !!document.querySelector('[data-product]') && !!document.querySelector('[data-payment-gateway]')" }],
+    },
+    {
+      ...base, name: "commerce-admin-guard", selector: "body",
+      actions: [{ clearCookies: true }, { navigate: "/account/login" }, { waitFor: "!!document.querySelector('form[aria-label=\"Account login\"] button[type=submit]:not([disabled])')" },
+        { type: { selector: "#auth-email", text: "customer.demo@example.test" } }, { type: { selector: "#auth-password", text: "RockTama-Local-Demo-Only!" } },
+        { click: "form[aria-label=\"Account login\"] button[type=submit]" }, { waitFor: "location.pathname.startsWith('/account/dashboard')", timeout: 30000 },
+        { navigate: "/admin/orders" }, { waitFor: "document.readyState==='complete' && location.pathname!=='/admin/orders'", timeout: 30000 }],
+      expect: [
+        { name: "a signed-in customer is sent away from the console", js: "!document.querySelector('[data-admin-console]') && ['/auth/admin','/admin'].includes(location.pathname)" },
+      ],
     },
   ];
 }
