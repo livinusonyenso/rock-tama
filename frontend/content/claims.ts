@@ -37,6 +37,10 @@ export const claims = {
   pesticidesNotDetected: { text: "Pesticides Not Detected", status: "unverified", evidence: "Lab report covering the pesticide panel with detection limits" },
   labTested: { text: "Lab Tested", status: "unverified", evidence: "Name/accreditation of the testing laboratory and test frequency" },
   labTestedAndNafdacRegistered: { text: "Lab Tested • NAFDAC Registered", status: "unverified", evidence: "Testing laboratory, accreditation and frequency, and a current NAFDAC registration covering this product" },
+  // Certificates section (2026-12-10): owner-supplied documents; redacted copies in public/certificates (certificates-manifest.json).
+  nafdacRegistration: { text: "NAFDAC Registration No. 01-3901L", status: "verified", evidence: "NAFDAC Certificate of Registration 01-3901L (index 454685), ROCK TAMA Natural Spring Water, 50/75/150 cl PET; approved 30 May 2025, expires 29 May 2027. Supersedes the earlier unconfirmed number A1-2462L" },
+  labAnalysisTableWater: { text: "ROCK-TAMA Table Water (75 cl): satisfactory against NIS 977:2017", status: "verified", evidence: "Okeson & Chemical Associates Ltd (IPAN lab reg. 0029) Certificate of Analysts 0010096309/10051758/0015 VOL 26.W, 10 Nov 2026, batch 022; 48 parameters PASS" },
+  labAnalysisRawWater: { text: "ROCK-TAMA Raw Water: satisfactory against NIS 977:2017", status: "verified", evidence: "Okeson & Chemical Associates Ltd (IPAN lab reg. 0029) Certificate of Analysts 0010096308/10051757/0015 VOL 26.W, 10 Nov 2026; 48 parameters PASS" },
   rockFiltered: { text: "Naturally filtered through ancient rock formations", status: "unverified", evidence: "Hydrogeological survey or equivalent (hero description)" },
 } as const satisfies Record<string, Claim>;
 

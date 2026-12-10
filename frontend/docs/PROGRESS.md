@@ -98,7 +98,7 @@ _Last updated: 2026-11-20_
 ## Blockers / inputs from the owner (non-blocking for M2 unless noted)
 
 1. Official logo SVGs (placeholders used meanwhile, D-020)
-2. Lab reports, ISO 22000 certificate, NAFDAC A1-2462L documents
+2. ISO 22000 certificate (NAFDAC 01-3901L and two lab reports supplied 2026-12-10, D-142)
 3. Social URLs
 4. Copy fixes awaiting confirmation: "Nigeria. Naturally…", "Undistilled", copyright year
 5. Business confirmation of delivery coverage, wholesale fulfilment and export, to finalise announcement wording (D-030)
@@ -377,3 +377,7 @@ New `app/our-story/page.tsx` and `app/quality/page.tsx` compose the existing sec
 ## 2026-11-24: Our Story and Quality headers and closing panels (D-141)
 
 Added `ShopPageHeader` and the new `PageCallout` to `/our-story` and `/quality`. Screenshot review caught the second panel button using `outline-dark` (white text on cream); switched to `outline-light` and added a 4.5:1 text-contrast check to the page journeys. Verified: tsc, lint, `next build` (inside the verifier); page and nav journeys 181/181, then after the button fix `ourStory-page`/`quality-page` 112/112 (one visible h1 per page, section then panel, panel links `/shop,/wholesale` and `/contact,/shop`, contrast, no overflow at 320–1440). Screenshots reviewed at mobile and desktop. Not deployed.
+
+## 2026-12-10: homepage Certificates section (D-142)
+
+Three owner-supplied documents (NAFDAC 01-3901L, lab analyses for 75 cl table water and raw water) in a new homepage section between the Quality/supply band and Contact. Published copies are redacted and image-only (TIN, QR codes, signatures removed); originals git-ignored. Verified: lint ✓ · `tsc --noEmit` ✓ · default `npm run build` (Turbopack) ✓ · `scripts/certification-check.mjs` 16/16 ✓ · `verify:visual --section certificates` 91/91 at seven widths ✓ · each PDF served 200 `application/pdf` from `next start` ✓ · redacted PDFs re-rendered and inspected. Not done: no baseline/provisional promotion; full `verify:functional` not run (no form or journey changed). Next: owner review of the screenshots and of which existing lab claims the reports support.

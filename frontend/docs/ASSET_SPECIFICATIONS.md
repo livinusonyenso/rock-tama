@@ -46,7 +46,8 @@ Verified (M2.3) with temporary dummy SVGs: the real-image path renders at exactl
 | Product/service/Origin artwork (slots 1–6) | Integrated, owner-supplied D-098 | Official documentary photography still pending; no evidence/availability inferred from artwork |
 | Social URLs (Instagram, Facebook, LinkedIn, YouTube) | Pending | Icons rendered as links only once real URLs exist (D-023) |
 | ISO 22000 certificate | Pending | Badge hidden; space may be reserved (D-013) |
-| NAFDAC registration A1-2462L documents | Pending verification | Not published until verified (D-022) |
+| NAFDAC registration 01-3901L certificate | Supplied 2026-12-10 | Redacted copy published (D-142) |
+| Lab Certificates of Analysis (table water 75 cl, raw water; Okeson, 10 Nov 2026) | Supplied 2026-12-10 | Redacted copies published (D-142); `certificates-manifest.json` |
 | Lab reports (TDS, heavy metals, pathogens) | Pending | Claims not published until evidenced (D-013) |
 
 ## Placeholder rules [PROPOSED]

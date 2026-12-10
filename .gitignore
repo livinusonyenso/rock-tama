@@ -58,3 +58,6 @@ next-env.d.ts
 # Local production rehearsal credentials, public CA and verification output
 /.d1/
 /.d1.init.*/
+
+# Owner-supplied original certificates: private (TIN, QR codes, signatures). Only redacted copies are published.
+/frontend/certificate/

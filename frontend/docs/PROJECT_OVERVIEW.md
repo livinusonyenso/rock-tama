@@ -58,7 +58,7 @@ The reference contains product and quality claims. They are **supplied visual co
 | "ISO 22000" badge and "Manufactured under ISO 22000 Food Safety Management" | **Valid ISO 22000 certificate** (certifying body, number, expiry). Do not display a badge without it. |
 | "International quality standards" | Which standards specifically. |
 | "Nationwide Delivery", "Export Supply", "International Enquiries Welcome" | Confirmation that these services exist operationally. |
-| NAFDAC registration **A1-2462L** (owner intends to display it) | Verification against the registration documents. **Do not publish until verified** (D-022). |
+| NAFDAC registration **01-3901L** (D-142; earlier docs said A1-2462L) | **Verified 2026-12-10** from the supplied certificate (expires 29 May 2027); shown in the homepage Certificates section. |
 
 **Owner direction (2026-11-14, D-013):** keep the visual layout of the quality section, but do not publish unsupported technical or scientific claims. The ISO 22000 badge must not appear as a verified claim until the certificate and its applicability are confirmed; its layout space may be reserved.
 

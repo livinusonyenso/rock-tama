@@ -1,3 +1,4 @@
+import { CertificatesSection } from "@/components/home/CertificatesSection";
 import { ContactSection } from "@/components/home/ContactSection";
 import { QualitySection } from "@/components/home/QualitySection";
 import { WholesaleBanner } from "@/components/home/WholesaleBanner";
@@ -21,6 +22,7 @@ export default function HomePage() {
         <QualitySection />
         <WholesaleBanner />
       </WaterBand>
+      <CertificatesSection />
       <ContactSection />
     </main>
   );
