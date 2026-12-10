@@ -9,3 +9,13 @@ services:
       AUTH_ORIGIN: ${AUTH_ORIGIN:-http://localhost:3000,http://127.0.0.1:3000,http://127.0.0.1:3100,http://127.0.0.1:4000}
       # Empty by default: no proxy sits in front of the API locally, so X-Forwarded-For is ignored (D-133).
       TRUST_PROXY: ${TRUST_PROXY:-}
+      # Commerce API (D-143). Without COMMERCE_TOKEN_SECRET only health and authentication are served.
+      COMMERCE_TOKEN_SECRET: ${COMMERCE_TOKEN_SECRET:-}
+      PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-http://localhost:3000}
+      # Sandbox payment gateway for local work; ignored when PAYSTACK_SECRET_KEY is set or DEPLOY_MODE=production.
+      PAYMENT_TEST_MODE: ${PAYMENT_TEST_MODE:-enabled}
+      PAYSTACK_SECRET_KEY: ${PAYSTACK_SECRET_KEY:-}
+      # Notifications are recorded but never sent unless NOTIFY_LIVE=enabled (email via Resend only).
+      NOTIFY_LIVE: ${NOTIFY_LIVE:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      NOTIFY_EMAIL_FROM: ${NOTIFY_EMAIL_FROM:-}

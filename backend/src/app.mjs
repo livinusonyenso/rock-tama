@@ -1,7 +1,13 @@
 import express from "express";
 import { createAuthRouter } from "./auth/router.mjs";
+import "./commerce/db.mjs";
+import { createCommerceRouters } from "./routes/commerce.mjs";
 
-export function createApp({ db, authOrigin, trustProxy = false } = {}) {
+/**
+ * commerce: mount the commerce API (D-143). Defaults to on when COMMERCE_TOKEN_SECRET is set, so the
+ * authentication-only setups and tests keep working unchanged.
+ */
+export function createApp({ db, authOrigin, trustProxy = false, env = process.env, commerce = Boolean(env.COMMERCE_TOKEN_SECRET) } = {}) {
   const app = express();
 
   app.disable("x-powered-by");
@@ -36,6 +42,11 @@ export function createApp({ db, authOrigin, trustProxy = false } = {}) {
   if (authOrigin !== undefined) {
     if (!db) throw new Error("Authentication requires a database");
     app.use("/api/v1/auth", createAuthRouter({ db, origin: authOrigin }));
+    if (commerce) {
+      const { webhooks, api } = createCommerceRouters({ db, origin: authOrigin, env });
+      app.use("/api/v1/payments", webhooks);
+      app.use("/api/v1", api);
+    }
   }
 
   return app;

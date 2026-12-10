@@ -1,8 +1,10 @@
 # Progress
 
-_Last updated: 2026-11-20_
+_Last updated: 2026-12-10_
 
 ## Current state
+
+- **Commerce backend (D-143), 2026-12-10:** migration 007 + Express services and routes for storefront, customer account, distributor, driver and admin; background worker. Verified: backend unit tests 37/37, PostgreSQL integration 46/46 (17 new commerce steps). Frontend pages not yet connected. Branch `feat/commerce-platform`, not pushed or deployed.
 
 - **DevOps phase:** Phase C3B (Next.js connected to real distributor authentication) implemented and verified locally on 2026-11-20 ([D-134](DECISIONS.md#d-134--nextjs-connected-to-real-distributor-authentication-c3b)). Owner review pending before removing the demo distributor login.
 - **Architecture:** [D-130](DECISIONS.md#d-130--backend-architecture) records the Express backend, [D-131](DECISIONS.md#d-131--database-roles-and-start-up-order) records the C1 role split and startup order, and [D-132](DECISIONS.md#d-132--postgresql-backed-distributor-authentication) records C2 authentication.
@@ -12,6 +14,7 @@ _Last updated: 2026-11-20_
 
 | Date | Task | Verification |
 |---|---|---|
+| 2026-12-10 | **D-143 commerce backend**: `commerce` schema (catalogue, distributor stock, orders, payments, receipts, drivers, deliveries, order events, audit log, notification outbox, settlements, settings), `auth.set_account_status()`; services for pricing, idempotent orders, stock reservation, payment verification (Paystack + sandbox + admin-verified transfer), receipts with WhatsApp share text, driver scoring and matching with queue/back-off, OTP delivery proof; worker for expiry, matching retries and notifications; `/api/v1` routes for all four roles | `npm test` 37/37 · `npm run test:compose` 46/46, including the end-to-end commerce test (idempotency, 6 concurrent orders with stock for 4 → exactly 4 succeed, pay-once, duplicate payment refused, receipt token access, tenant isolation, OTP lock counter, no-driver queue → match on driver online, bank transfer exact-amount check, reservation expiry, sandbox notifications, suspension) · migration applied to the local Compose database · frontend lint/tsc unchanged (no frontend code changed) |
 | 2026-11-14 | Project audit (versions, config, files) | Inspected; lint + tsc pass on the starter |
 | 2026-11-14 | Reference saved to `docs/reference/homepage-reference.png`; colours sampled | Values in `DESIGN_SYSTEM.md` |
 | 2026-11-14 | Documentation set, `CLAUDE.md`, `.claude/rules/*`, `rock-tama-section-workflow` skill | Files exist |

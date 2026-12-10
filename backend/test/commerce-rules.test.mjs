@@ -1,0 +1,155 @@
+import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
+import test from "node:test";
+import { capabilityToken, ORDER_NUMBER, orderNumber, otpCode, PAYMENT_REFERENCE, paymentReference, RECEIPT_NUMBER, receiptNumber, sameToken } from "../src/commerce/ids.mjs";
+import { commission, deliveryFee, normaliseLines, priceLines } from "../src/commerce/pricing.mjs";
+import { canTransition, driverAvailability, ORDER_STATUSES, sourcesOf } from "../src/commerce/status.mjs";
+import { settingValidators } from "../src/commerce/settings.mjs";
+import { gatewayConfig, validWebhookSignature } from "../src/payments/gateway.mjs";
+import { haversineKm, rankDrivers, scoreDriver, vehicleFit } from "../src/logistics/scoring.mjs";
+import { createAdapters } from "../src/worker.mjs";
+
+const matching = { weights: { distance: 0.45, workload: 0.2, capacity: 0.15, vehicle: 0.1, serviceArea: 0.1 }, maxDistanceKm: 40, retrySeconds: [60], notifyAfterAttempts: 1 };
+const products = [
+  { id: "750-single", name: "Single bottle", detail: "750 ml", price_kobo: 65000, load_units: 1, active: true },
+  { id: "1500-carton", name: "Carton", detail: "12 × 1.5 L", price_kobo: 1450000, load_units: 10, active: true },
+  { id: "unpriced", name: "Pack", detail: "24", price_kobo: null, load_units: 1, active: true },
+];
+
+test("identifiers match the formats the database enforces", () => {
+  for (let i = 0; i < 50; i += 1) {
+    assert.match(orderNumber(), ORDER_NUMBER);
+    assert.match(paymentReference(), PAYMENT_REFERENCE);
+    assert.match(receiptNumber(), RECEIPT_NUMBER);
+    assert.match(otpCode(), /^\d{6}$/);
+  }
+});
+
+test("capability tokens are stable per purpose and id and compared safely", () => {
+  const secret = "s".repeat(40);
+  const token = capabilityToken(secret, "order", "abc");
+  assert.equal(token, capabilityToken(secret, "order", "abc"));
+  assert.notEqual(token, capabilityToken(secret, "receipt", "abc"));
+  assert.ok(sameToken(token, token));
+  assert.ok(!sameToken(token, `${token}x`));
+  assert.ok(!sameToken(token, undefined));
+});
+
+test("order lines are merged, sorted and bounded", () => {
+  assert.deepEqual(normaliseLines([{ productId: "750-single", quantity: 2 }, { productId: "1500-carton", quantity: 1 }, { productId: "750-single", quantity: 3 }]),
+    [{ productId: "1500-carton", quantity: 1 }, { productId: "750-single", quantity: 5 }]);
+  assert.throws(() => normaliseLines([]), { code: "invalid_input" });
+  assert.throws(() => normaliseLines([{ productId: "750-single", quantity: 0 }]), { code: "invalid_input" });
+  assert.throws(() => normaliseLines([{ productId: "750-single", quantity: 1.5 }]), { code: "invalid_input" });
+  assert.throws(() => normaliseLines([{ productId: "750-single", quantity: 6000 }, { productId: "750-single", quantity: 6000 }]), { code: "invalid_input" });
+});
+
+test("prices come from the catalogue, never the request", () => {
+  const priced = priceLines(products, [{ productId: "1500-carton", quantity: 2 }, { productId: "750-single", quantity: 3, priceKobo: 1 }]);
+  assert.equal(priced.subtotalKobo, 2 * 1450000 + 3 * 65000);
+  assert.equal(priced.loadUnits, 23);
+  assert.throws(() => priceLines(products, [{ productId: "unpriced", quantity: 1 }]), { code: "product_unavailable" });
+  assert.throws(() => priceLines(products, [{ productId: "missing", quantity: 1 }]), { code: "product_unavailable" });
+});
+
+test("delivery fee uses the state rule when present, else the default; commission excludes the fee", () => {
+  const setting = { baseKobo: 100000, perLoadUnitKobo: 1000, byState: { Lagos: { baseKobo: 300000, perLoadUnitKobo: 0 } } };
+  assert.equal(deliveryFee(setting, "Anambra", 10), 110000);
+  assert.equal(deliveryFee(setting, " lagos ", 10), 300000);
+  assert.equal(deliveryFee({ baseKobo: 0, perLoadUnitKobo: 0, byState: {} }, "Enugu", 5), 0);
+  assert.equal(commission({ percentBasisPoints: 250 }, 1_000_000), 25_000);
+  assert.equal(commission({ percentBasisPoints: 0 }, 1_000_000), 0);
+});
+
+test("order statuses only move along allowed edges", () => {
+  assert.ok(canTransition("received", "paid"));
+  assert.ok(canTransition("awaiting_driver", "driver_assigned"));
+  assert.ok(canTransition("driver_assigned", "awaiting_driver"));
+  assert.ok(!canTransition("received", "delivered"));
+  assert.ok(!canTransition("cancelled", "paid"));
+  assert.ok(!canTransition("delivered", "cancelled"));
+  assert.ok(!canTransition("out_for_delivery", "cancelled"));
+  assert.deepEqual(sourcesOf("paid"), ["received"]);
+  for (const status of ORDER_STATUSES) assert.ok(!canTransition(status, status));
+});
+
+test("driver availability is derived from active orders", () => {
+  assert.equal(driverAvailability(false, []), "offline");
+  assert.equal(driverAvailability(true, []), "available");
+  assert.equal(driverAvailability(true, ["driver_assigned"]), "assigned");
+  assert.equal(driverAvailability(false, ["out_for_delivery"]), "on_delivery");
+});
+
+const driver = (overrides) => ({ userId: "a", online: true, vehicleType: "van", capacityUnits: 100, maxActiveOrders: 1, activeOrders: 0, serviceStates: [], lat: 6.2, lng: 7.0, ...overrides });
+const order = { loadUnits: 20, deliveryState: "Anambra", pickup: { lat: 6.21, lng: 7.07 }, destination: { lat: 6.15, lng: 6.79 } };
+
+test("haversine distance is accurate enough for matching", () => {
+  const km = haversineKm({ lat: 6.2, lng: 7.0 }, { lat: 6.2, lng: 7.1 });
+  assert.ok(km > 10.9 && km < 11.2, String(km));
+  assert.equal(haversineKm({ lat: null, lng: 1 }, { lat: 1, lng: 1 }), null);
+});
+
+test("ineligible drivers are never scored", () => {
+  assert.equal(scoreDriver(driver({ online: false }), order, matching), null);
+  assert.equal(scoreDriver(driver({ activeOrders: 1 }), order, matching), null);
+  assert.equal(scoreDriver(driver({ capacityUnits: 10 }), order, matching), null);
+  assert.equal(scoreDriver(driver({ vehicleType: "motorcycle" }), order, matching), null);
+  assert.equal(scoreDriver(driver({ serviceStates: ["Lagos"] }), order, matching), null);
+  assert.equal(scoreDriver(driver({ lat: 9.0, lng: 7.5 }), order, matching), null);
+  assert.equal(vehicleFit("motorcycle", 3), 1);
+  assert.equal(vehicleFit("motorcycle", 30), 0);
+  assert.ok(vehicleFit("truck", 3) < vehicleFit("van", 3));
+});
+
+test("ranking prefers nearer, idle, right-sized drivers in the delivery state", () => {
+  const ranked = rankDrivers([
+    driver({ userId: "far", lat: 6.45, lng: 7.3 }),
+    driver({ userId: "near", serviceStates: ["anambra"] }),
+    driver({ userId: "truck", vehicleType: "truck", capacityUnits: 1000 }),
+    driver({ userId: "busy", activeOrders: 1, maxActiveOrders: 2 }),
+    driver({ userId: "offline", online: false }),
+  ], order, matching);
+  assert.deepEqual(ranked.map((entry) => entry.userId), ["near", "truck", "busy", "far"]);
+  assert.ok(ranked[0].etaMinutes > 0);
+});
+
+test("settings validators reject malformed or unknown values", () => {
+  assert.deepEqual(settingValidators.commission({ percentBasisPoints: 300 }), { percentBasisPoints: 300, configured: true });
+  assert.throws(() => settingValidators.commission({ percentBasisPoints: 9000 }), { code: "invalid_input" });
+  assert.throws(() => settingValidators.commission({ percentBasisPoints: 1, extra: true }), { code: "invalid_input" });
+  assert.throws(() => settingValidators.bank_transfer({ bankName: "Bank", accountName: "Name", accountNumber: "123" }), { code: "invalid_input" });
+  const fee = settingValidators.delivery_fee({ baseKobo: 50000, perLoadUnitKobo: 0, byState: { Lagos: { baseKobo: 1, perLoadUnitKobo: 2 } } });
+  assert.equal(fee.byState.Lagos.perLoadUnitKobo, 2);
+});
+
+test("payment gateway configuration fails closed", () => {
+  assert.equal(gatewayConfig({}).kind, "unavailable");
+  assert.equal(gatewayConfig({ PAYMENT_TEST_MODE: "enabled" }).kind, "test");
+  assert.equal(gatewayConfig({ PAYMENT_TEST_MODE: "enabled", DEPLOY_MODE: "production" }).kind, "unavailable");
+  assert.equal(gatewayConfig({ PAYSTACK_SECRET_KEY: "pk_live_x" }).kind, "unavailable");
+  const paystack = gatewayConfig({ PAYSTACK_SECRET_KEY: "sk_test_abc123" });
+  assert.equal(paystack.kind, "paystack");
+  assert.equal(paystack.live, false);
+});
+
+test("webhook signatures are HMAC-SHA512 of the raw body", () => {
+  const body = Buffer.from('{"event":"charge.success"}');
+  const signature = createHmac("sha512", "sk_test_key").update(body).digest("hex");
+  assert.ok(validWebhookSignature("sk_test_key", body, signature));
+  assert.ok(!validWebhookSignature("sk_test_other", body, signature));
+  assert.ok(!validWebhookSignature("sk_test_key", Buffer.from("{}"), signature));
+  assert.ok(!validWebhookSignature("sk_test_key", body, "abc"));
+  assert.ok(!validWebhookSignature("sk_test_key", body, undefined));
+});
+
+test("notifications stay in the sandbox unless email is explicitly live", async () => {
+  let calls = 0;
+  const fakeFetch = async () => { calls += 1; return { ok: true }; };
+  const note = { dedupe_key: "k", event: "order.received", payload: { orderNumber: "RT-ORD-20261210-ABCDEF" } };
+  assert.equal(await createAdapters({ RESEND_API_KEY: "re_x", NOTIFY_EMAIL_FROM: "a@b.test" }, fakeFetch).email(note, "c@d.test"), "sandbox");
+  assert.equal(await createAdapters({ NOTIFY_LIVE: "enabled", RESEND_API_KEY: "re_x", NOTIFY_EMAIL_FROM: "a@b.test" }, fakeFetch).email(note, "c@d.test"), "sent");
+  assert.equal(calls, 1);
+  const adapters = createAdapters({ NOTIFY_LIVE: "enabled" }, fakeFetch);
+  assert.equal(await adapters.sms(note, "+2348000000000"), "sandbox");
+  assert.equal(await adapters.whatsapp(note, "+2348000000000"), "sandbox");
+});

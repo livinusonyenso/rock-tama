@@ -32,6 +32,10 @@ curl -s 127.0.0.1:4000/health/ready
 
 Never run `docker compose down --volumes` unless you intend to delete the database. Role design: `frontend/docs/DECISIONS.md` (D-131).
 
+## Commerce API (D-143)
+
+Orders, stock, payments, receipts, driver matching, deliveries and the admin back office run in the Express API when `COMMERCE_TOKEN_SECRET` is set in `.env.docker` (`openssl rand -hex 32`). Payments use a labelled sandbox gateway until `PAYSTACK_SECRET_KEY` is set; notifications are recorded but not sent until a provider is configured. See [COMMERCE_PLATFORM.md](frontend/docs/COMMERCE_PLATFORM.md) for the data model, workflow, matching algorithm and API.
+
 ## Local demo accounts
 
 With the local Docker stack running, run these commands from the repository root using Node.js 26.13.1.
