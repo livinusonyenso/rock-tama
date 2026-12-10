@@ -229,3 +229,36 @@ export function receiptText(receipt: Receipt) {
 export async function rememberedOrderNumbers() {
   return (await readAccess()).map(([number]) => number);
 }
+
+// ── Distributor (D-145) ───────────────────────────────────────────────────────────────────────────────
+// PostgreSQL counts and sums arrive as strings; convert with Number() where shown.
+
+export type DistributorOrderSummary = OrderSummary & { customerName: string; needsReview: boolean };
+
+export type DistributorDashboard = {
+  ordersByStatus: Record<OrderStatus, number | string>;
+  sales: { revenueKobo: number | string; revenueThisMonthKobo: number | string; commissionKobo: number | string; paidOrders: number | string };
+  pendingSettlementKobo: number | string;
+  inventory: { productId: string; name: string; detail: string; onHand: number; reserved: number; free: number; low: boolean; available: boolean }[];
+  ownDrivers: number | string;
+  deliveryPerformance: { delivered: number | string; averageMinutesFromAssignment: number | null };
+  recentOrders: DistributorOrderSummary[];
+};
+
+export type StockRow = {
+  productId: string; name: string; detail: string; priceKobo: number | null;
+  onHand: number; reserved: number; lowStockThreshold: number; minOrderQty: number; available: boolean; listed: boolean;
+};
+
+export type DistributorProfile = {
+  businessName: string; pickupAddress: string; pickupState: string; pickupLat: string | null; pickupLng: string | null;
+  coverageStates: string[]; settlementBank: string | null; settlementAccountName: string | null;
+  /** Masked by the API: only the last four digits. */
+  settlementAccountNumber: string | null;
+  acceptsOrders: boolean; autoAccept: boolean;
+};
+
+export type DistributorOrder = CustomerOrder & {
+  customer: { name: string; email: string; phone: string };
+  deliveryProof: { assignedAt: string | null; pickedUpAt: string | null; departedAt: string | null; deliveredAt: string | null; photoUrl: string | null; matchAttempts: number } | null;
+};

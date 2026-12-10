@@ -164,7 +164,8 @@ audit history), `GET /orders` (`?status=&distributorId=&customerId=&driverId=&pa
 | --- | --- |
 | Customer pages: checkout → order → pay → track → receipt (D-144) | ✅ with `COMMERCE_API=enabled`; 108 browser checks against the local API |
 | Receipt view, PDF, PNG, print, WhatsApp share (D-144) | ✅ `/receipts/<number>`; guest access via the order token (API change in D-144) |
-| Dashboards for distributors, drivers and admins on this API | ❌ next phase (pages still show sample data) |
+| Distributor dashboard: orders, stock, business profile (D-145) | ✅ with `COMMERCE_API=enabled`; 84 browser checks against the local API |
+| Dashboards for drivers and admins on this API | ❌ next phase (pages still show sample data) |
 | Password recovery, phone/email verification | ❌ needs an email/SMS provider |
 | Real email | 🔑 Resend key + `NOTIFY_LIVE=enabled` |
 | SMS, WhatsApp Business, push | 🔑 no provider integrated; messages are recorded as `sandbox` |

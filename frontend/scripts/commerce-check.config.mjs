@@ -63,5 +63,63 @@ export function commerceJourneys() {
       actions: [{ evaluate: "location.href='/orders/RT-ORD-20261210-ZZZZZZ';true" }, { waitFor: "document.readyState==='complete' && /not found|could not be found|404/i.test(document.body.innerText)" }],
       expect: [{ name: "someone else's (or a made-up) order number is not found without its token", js: "!document.querySelector('[data-order]')" }],
     },
+    ...distributorJourneys(main),
+  ];
+}
+
+/** D-145: the seeded local distributor (README demo account) works orders and stock through the real API. */
+function distributorJourneys(main) {
+  const login = [{ clearCookies: true }, { navigate: "/account/login" }, { waitFor: "!!document.querySelector('form[aria-label=\"Account login\"] button[type=submit]:not([disabled])')" },
+    { type: { selector: "#auth-email", text: "distributor.demo@example.test" } }, { type: { selector: "#auth-password", text: "RockTama-Local-Demo-Only!" } },
+    { click: "form[aria-label=\"Account login\"] button[type=submit]" }, { waitFor: "location.pathname==='/account/dashboard' && !!document.querySelector('[data-distributor-workspace]')" }];
+  const base = { page: "home", kind: "functional", selector: "main", viewports: ["mobile", "desktop"] };
+  const status = (scope) => `${scope}.querySelector('[role=status][aria-live]')?.textContent ?? ''`;
+  return [
+    {
+      ...base, name: "commerce-distributor-workspace", actions: login,
+      expect: [
+        { name: "approved distributor sees live statistics and Orders, Stock and Business links", js: `!!${main}.querySelector('[data-distributor-workspace]') && ['/account/dashboard/orders','/account/dashboard/stock','/account/dashboard/business'].every(h=>!!document.querySelector('nav[aria-label=Dashboard] a[href="'+h+'"]'))` },
+      ],
+    },
+    {
+      ...base, name: "commerce-distributor-orders",
+      actions: [...login, { navigate: "/account/dashboard/orders" }, { waitFor: "!!document.querySelector('[data-distributor-orders] a')" },
+        { evaluate: "location.href=document.querySelector('[data-distributor-orders] a').getAttribute('href');true" }, { waitFor: "!!document.querySelector('[data-distributor-order]')" }],
+      expect: [
+        { name: "order detail shows customer, items, total and progress from the API", js: `(()=>{const a=${main}.querySelector('[data-distributor-order]');return /^RT-ORD-/.test(a.dataset.distributorOrder) && !!a.querySelector('#customer-heading') && !!a.querySelector('#items-heading') && !!a.querySelector('[data-order-tracker]')})()` },
+      ],
+    },
+    {
+      ...base, name: "commerce-distributor-other-order", actions: [...login, { navigate: "/account/dashboard/orders/RT-ORD-20261210-ZZZZZZ" }, { waitFor: "document.readyState==='complete' && /not found|could not be found|404/i.test(document.body.innerText)" }],
+      selector: "body",
+      expect: [{ name: "an order outside this distributor is not found", js: "!document.querySelector('[data-distributor-order]')" }],
+    },
+    {
+      ...base, name: "commerce-distributor-stock-save",
+      actions: [...login, { navigate: "/account/dashboard/stock" }, { waitFor: "!!document.querySelector('[data-stock] input[name=onHand]')" },
+        { evaluate: "const i=document.querySelector('[data-stock] input[name=lowStockThreshold]');window.__threshold=i.value;i.focus();i.select();true" }, { type: { selector: "[data-stock] input[name=lowStockThreshold]", text: "20" } },
+        { click: "[data-stock] button[type=submit]" }, { waitFor: `/Stock updated|error|could not/i.test(${status("document.querySelector('[data-stock]')")})` },
+        { navigate: "/account/dashboard/stock" }, { waitFor: "!!document.querySelector('[data-stock] input[name=lowStockThreshold]')" }],
+      expect: [{ name: "stock change saved in the API and shown after reload", js: "document.querySelector('[data-stock] input[name=lowStockThreshold]').value==='20'" }],
+    },
+    {
+      ...base, name: "commerce-distributor-stock-invalid",
+      actions: [...login, { navigate: "/account/dashboard/stock" }, { waitFor: "!!document.querySelector('[data-stock] input[name=onHand]')" },
+        { evaluate: "const f=document.querySelector('[data-stock] form');f.noValidate=true;f.querySelector('input[name=onHand]').value='2.5';f.requestSubmit();true" },
+        { waitFor: `/whole numbers/i.test(${status("document.querySelector('[data-stock]')")})` }],
+      expect: [{ name: "invalid quantity is refused with a clear message", js: `/whole numbers/i.test(${status("document.querySelector('[data-stock]')")})` }],
+    },
+    {
+      ...base, name: "commerce-distributor-business",
+      actions: [...login, { navigate: "/account/dashboard/business" }, { waitFor: "!!document.querySelector('input[name=businessName]')" },
+        { click: "main form button[type=submit]" }, { waitFor: `/saved|error|could not|invalid/i.test(${status("document.querySelector('main form')")})` }],
+      expect: [
+        { name: "profile saves through the API and the account number is masked", js: `/Business profile saved/.test(${status("document.querySelector('main form')")}) && !/^\\d{10}$/.test(document.querySelector('input[name=settlementAccountNumber]').value)` },
+      ],
+    },
+    {
+      ...base, name: "commerce-distributor-guard", actions: [{ clearCookies: true }, { navigate: "/account/dashboard/stock" }, { waitFor: "document.readyState==='complete'" }],
+      expect: [{ name: "signed-out visitor never sees stock", js: "!document.querySelector('[data-stock]')" }],
+    },
   ];
 }

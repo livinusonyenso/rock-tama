@@ -24,6 +24,8 @@ export const routes: Record<RouteKey, RouteDefinition> = {
   accountDashboardOrders: { status: "live", path: "/account/dashboard/orders" },
   accountDashboardProfile: { status: "live", path: "/account/dashboard/profile" },
   accountDashboardSupport: { status: "live", path: "/account/dashboard/support" },
+  accountDashboardStock: { status: "live", path: "/account/dashboard/stock" }, // D-145: distributor stock (commerce API)
+  accountDashboardBusiness: { status: "live", path: "/account/dashboard/business" }, // D-145: distributor business profile
   driverDashboard: { status: "live", path: "/driver" }, // D-137
   driverDeliveries: { status: "live", path: "/driver/deliveries" },
   driverProfile: { status: "live", path: "/driver/profile" },

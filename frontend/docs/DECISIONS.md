@@ -365,3 +365,14 @@ PostgreSQL, Docker Compose, ECR and deployment require separate owner approval a
 - **Payment truth stays server-side:** the order page shows only what the API verified. The Paystack return page redirects to the order page; it cannot verify (no Origin on a top-level GET), so the webhook or the customer's "Check payment status" action does. The sandbox outcome buttons appear only when the API's test gateway is active and say no money is charged.
 - **Receipts:** view, PDF (shared dependency-free writer, now `textReceiptPdf`), PNG (Next.js `ImageResponse`, no new dependency; currency spelt NGN because the built-in font lacks ₦), print, and WhatsApp (formatted message + secure link; WhatsApp is not relied on to attach files).
 - **Routes:** `orders` and `receipts` registered in `content/routes.ts`; links use `orderHref()` / `receiptHref()`. Dynamic pages use one placeholder `generateStaticParams` entry plus `connection()` so nothing order-specific is prerendered.
+
+## D-145 — Distributor dashboard on the commerce API
+
+**APPROVED 2026-12-10 (owner's platform brief, phase 5; extend the existing dashboard, don't rebuild).**
+
+- **Same dashboard, more tools:** `/account/dashboard` keeps its D-137 overview. With `COMMERCE_API=enabled`, an approved distributor also sees live statistics (orders by state, revenue from verified payments, low/empty stock notices, delivery performance) and new sidebar links: **Orders** (`/account/dashboard/orders`, filter/search/pages, detail at `/orders/<number>`), **Stock** (`/account/dashboard/stock`) and **Business profile** (`/account/dashboard/business`, also open to pending distributors so they can prepare). Without the flag every page behaves as before; the demo dashboard is untouched.
+- **API decides everything:** pages read via `commerceCall`; Server Actions in `app/account/dashboard/distributor-actions.ts` only shape form data. Tenant isolation, approval, stock rules (on hand ≥ reserved) and order state edges are enforced by Express; another distributor's order is a 404.
+- **Order actions:** Accept (when auto-accept is off), Reject with a reason shown to the customer (stock returned, refund flagged for manual review: no automatic refunds), and "Find a driver now" for orders waiting on a driver.
+- **Prices stay with ROCK-TAMA:** the stock page edits quantity, alert level, minimum order quantity and availability only.
+- **Settlement account number** is returned masked by the API; leaving the mask unchanged keeps the stored number.
+- **Shared `components/ui/ActionForm`** (client): `useActionState` form with pending label and polite live result. Second real use after the three forms here, so it lives in `ui/`.

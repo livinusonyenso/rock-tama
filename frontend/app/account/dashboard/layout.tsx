@@ -6,6 +6,7 @@ import { AccountUnavailable } from "@/components/account/AccountUnavailable";
 import { DemoDashboardNotice, demoDisplayName } from "@/components/account/DemoDashboardPanels";
 import { routes } from "@/content/routes";
 import { accountDashboardSession } from "@/lib/server/account-dashboard";
+import { commerceEnabled } from "@/lib/server/commerce-api";
 
 export const metadata: Metadata = { title: "My account", robots: { index: false, follow: false } };
 
@@ -26,6 +27,13 @@ async function AccountLayout({ children }: { children: ReactNode }) {
     label: demo ? "Sample orders" : "My orders",
     icon: "package",
   });
+  // D-145: distributor tools on the commerce API. The business profile can be set up while pending.
+  const distributorTools = session.kind === "distributor" && commerceEnabled();
+  if (distributorTools && session.account.canAccessDistributorFeatures) links.push(
+    { href: routes.accountDashboardOrders.path, label: "Orders", icon: "package" },
+    { href: routes.accountDashboardStock.path, label: "Stock", icon: "boxes" },
+  );
+  if (distributorTools) links.push({ href: routes.accountDashboardBusiness.path, label: "Business profile", icon: "building" });
   links.push(
     { href: routes.accountDashboardProfile.path, label: "My profile", icon: "user" },
     { href: routes.accountDashboardSupport.path, label: "Help & support", icon: "message-circle" },

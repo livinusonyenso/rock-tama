@@ -24,6 +24,8 @@ export type RouteKey =
   | "accountDashboardOrders"
   | "accountDashboardProfile"
   | "accountDashboardSupport"
+  | "accountDashboardStock"
+  | "accountDashboardBusiness"
   | "driverDashboard"
   | "driverDeliveries"
   | "driverProfile"

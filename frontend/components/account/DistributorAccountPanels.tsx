@@ -5,7 +5,8 @@ import type { DistributorAccount } from "@/lib/server/api";
 import { ProfileCard, formatAddress, optionLabel, rows } from "./AccountDashboardLayout";
 import styles from "./dashboard.module.css";
 
-export function DistributorOverview({ account }: { account: DistributorAccount }) {
+/** `tools`: the commerce API pages are on (D-145), so the approved copy points to them instead of "being prepared". */
+export function DistributorOverview({ account, tools = false }: { account: DistributorAccount; tools?: boolean }) {
   const approved = account.canAccessDistributorFeatures;
   return (
     <section id="dashboard-overview" aria-labelledby="dashboard-overview-heading">
@@ -20,7 +21,9 @@ export function DistributorOverview({ account }: { account: DistributorAccount }
         </div>
         <p className="mt-3 leading-relaxed text-ink-700">
           {approved
-            ? "Your business is approved as a ROCK-TAMA distributor. Distributor ordering tools are being prepared; until then, browse products or contact our supply team."
+            ? tools
+              ? "Your business is approved as a ROCK-TAMA distributor. Keep your stock and business profile up to date to receive orders in your coverage area."
+              : "Your business is approved as a ROCK-TAMA distributor. Distributor ordering tools are being prepared; until then, browse products or contact our supply team."
             : `Thank you for applying, ${account.company}. Our team reviews every distributor application before distributor access is granted, and will contact you by email or phone. You can still shop as a guest in the meantime.`}
         </p>
         <div className="mt-5 flex flex-wrap gap-3">
