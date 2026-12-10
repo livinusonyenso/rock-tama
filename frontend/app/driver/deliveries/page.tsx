@@ -8,6 +8,9 @@ import { ButtonLink } from "@/components/ui/ButtonLink";
 import { routes } from "@/content/routes";
 import { driverDashboardAccount } from "@/lib/server/driver-dashboard";
 import { driverSampleDeliveries } from "@/lib/server/driver-samples";
+import { Suspense } from "react";
+import { DriverDeliveryRows } from "@/components/driver/DriverWorkspace";
+import { commerceCall, commerceEnabled, type DriverOrderSummary, type Paged } from "@/lib/server/commerce-api";
 
 export const metadata: Metadata = { title: "My deliveries" };
 
@@ -16,13 +19,14 @@ export default async function DriverDeliveriesPage() {
   const path = routes.driverDeliveries.path;
   if (!account) return <DashboardPanel path={path}><AccountUnavailable embedded retryPath={path} /></DashboardPanel>;
   const approved = account.status === "approved";
-  const samples = driverSampleDeliveries(account);
+  const live = commerceEnabled() && approved;
+  const samples = live ? null : driverSampleDeliveries(account);
 
   return (
     <DashboardPanel path={path}>
       <section id="my-deliveries" aria-labelledby="deliveries-heading">
         <h1 id="deliveries-heading" className="font-serif text-4xl font-bold text-forest-heading">My deliveries</h1>
-        {samples ? <DriverSampleDeliveryList deliveries={samples} /> : (
+        {live ? <Suspense fallback={<p role="status">Loading deliveries…</p>}><LiveDeliveries /></Suspense> : samples ? <DriverSampleDeliveryList deliveries={samples} /> : (
           <div className={`${styles.card} mt-5 grid justify-items-center p-6 text-center sm:p-12`}>
             <span className="grid size-14 place-items-center rounded-full bg-sage-100 text-forest-heading">
               <Icon name={approved ? "package-search" : "calendar"} className="size-7" />
@@ -43,4 +47,21 @@ export default async function DriverDeliveriesPage() {
       </section>
     </DashboardPanel>
   );
+}
+
+/** D-146: active and recent deliveries from the commerce API. */
+async function LiveDeliveries() {
+  const [active, history] = await Promise.all([
+    commerceCall<Paged<DriverOrderSummary>>("/driver/orders?scope=active&pageSize=20"),
+    commerceCall<Paged<DriverOrderSummary>>("/driver/orders?scope=history&pageSize=20"),
+  ]);
+  const block = (id: string, title: string, result: typeof active, empty: string) => (
+    <section aria-labelledby={id} className={`${styles.card} mt-5 p-5 sm:p-6`}>
+      <h2 id={id} className="font-serif text-2xl font-bold text-forest-heading">{title}</h2>
+      {!result.ok ? <p role="alert" className={styles.notice}>{result.error.message}</p>
+        : result.data.items.length ? <DriverDeliveryRows orders={result.data.items} />
+        : <p data-deliveries-empty className="mt-2 text-ink-700">{empty}</p>}
+    </section>
+  );
+  return <>{block("active-deliveries", "Active", active, "No active deliveries. Go online on the overview to receive offers.")}{block("past-deliveries", "Completed and cancelled", history, "No completed deliveries yet.")}</>;
 }

@@ -9,6 +9,9 @@ import { availabilities, vehicleTypes } from "@/content/accounts";
 import { routes } from "@/content/routes";
 import { driverDashboardAccount } from "@/lib/server/driver-dashboard";
 import { driverSampleDeliveries } from "@/lib/server/driver-samples";
+import { commerceEnabled } from "@/lib/server/commerce-api";
+import { DriverWorkspace } from "@/components/driver/DriverWorkspace";
+import { Suspense } from "react";
 
 export default async function DriverOverviewPage() {
   const account = await driverDashboardAccount();
@@ -17,7 +20,8 @@ export default async function DriverOverviewPage() {
 
   const { profile } = account;
   const approved = account.status === "approved";
-  const samples = driverSampleDeliveries(account);
+  const live = commerceEnabled() && approved;
+  const samples = live ? null : driverSampleDeliveries(account);
   const details = [
     { label: "Vehicle", value: optionLabel(vehicleTypes, account.vehicleType), icon: "truck" },
     { label: "Operating area", value: profile.operatingArea, icon: "map-pin" },
@@ -51,6 +55,7 @@ export default async function DriverOverviewPage() {
         </section>
 
         {samples && <DriverDeliverySummary deliveries={samples} />}
+        {live && <Suspense fallback={<p role="status">Loading your deliveries…</p>}><DriverWorkspace /></Suspense>}
 
         <div className="grid gap-5 sm:grid-cols-2 lg:gap-6">
           <section data-account-status={account.status} aria-labelledby="driver-status" className={`${styles.card} p-5 sm:p-6`}>
@@ -65,7 +70,7 @@ export default async function DriverOverviewPage() {
             </h2>
             <p className="mt-2 leading-relaxed text-ink-700">
               {approved
-                ? "When the logistics team assigns a delivery, it will appear under My deliveries."
+                ? live ? "Go online to receive deliveries. Each one appears under My deliveries with pickup and drop-off details." : "When the logistics team assigns a delivery, it will appear under My deliveries."
                 : "Our logistics team will review your application and contact you by phone or email. You can receive deliveries after approval."}
             </p>
           </section>

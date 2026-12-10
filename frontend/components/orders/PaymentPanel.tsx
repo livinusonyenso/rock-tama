@@ -1,5 +1,6 @@
 "use client";
 import { useActionState } from "react";
+import { useHydrated } from "@/lib/hydrated";
 import type { PaymentActionState } from "@/app/orders/[number]/actions";
 
 type BoundAction = (previous: PaymentActionState, form: FormData) => Promise<PaymentActionState>;
@@ -29,13 +30,15 @@ const idle: PaymentActionState = { status: "idle" };
 export function PaymentPanel({ totalLabel, pending, lastFailure, start, transfer, testComplete, recheck, cancel }: Props) {
   const [started, startAction, starting] = useActionState(start, idle);
   const [submitted, transferAction, sending] = useActionState(transfer, idle);
+  const hydrated = useHydrated();
   const transferDetails = started.status === "transfer" ? started.transfer : null;
   const transferReference = transferDetails?.reference ?? (pending?.provider === "bank_transfer" ? pending.reference : null);
   const transferReported = pending?.provider === "bank_transfer" && pending.transferSubmitted && pending.reference === transferReference;
   const showTransferForm = transferReference !== null && !transferReported;
 
   return (
-    <div data-payment-panel className="grid gap-5">
+    // Disabled until hydrated: see useHydrated. A fieldset disables every button inside it at once.
+    <fieldset disabled={!hydrated} data-payment-panel className="m-0 grid min-w-0 gap-5 border-0 p-0">
       {lastFailure && !pending && <p role="alert" className="rounded-button border border-error/50 bg-white p-3 text-sm text-error">Your last payment attempt did not go through: {lastFailure}. You have not been charged for it.</p>}
       {started.status === "error" && <p role="alert" className="rounded-button border border-error/50 bg-white p-3 text-sm text-error">{started.message}</p>}
 
@@ -97,6 +100,6 @@ export function PaymentPanel({ totalLabel, pending, lastFailure, start, transfer
       <form action={cancel} onSubmit={(event) => { if (!window.confirm("Cancel this order? Reserved stock will be released.")) event.preventDefault(); }}>
         <button className="focus-ring min-h-11 text-sm font-semibold text-error underline underline-offset-4">Cancel this order</button>
       </form>
-    </div>
+    </fieldset>
   );
 }

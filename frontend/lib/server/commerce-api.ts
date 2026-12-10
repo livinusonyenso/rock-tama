@@ -262,3 +262,29 @@ export type DistributorOrder = CustomerOrder & {
   customer: { name: string; email: string; phone: string };
   deliveryProof: { assignedAt: string | null; pickedUpAt: string | null; departedAt: string | null; deliveredAt: string | null; photoUrl: string | null; matchAttempts: number } | null;
 };
+
+/** Driver API views (D-146). Assigned/On delivery is derived by the API from active orders, never stored. */
+export type DriverAvailability = "offline" | "available" | "assigned" | "on_delivery";
+
+export type DriverProfile = {
+  name: string; phone: string | null; email: string; vehicleType: string | null; vehicleDetails: string | null; vehicleRegistration: string | null;
+  capacityUnits: number; maxActiveOrders: number; serviceStates: string[]; verified: boolean; managedBy: "platform" | "distributor";
+  online: boolean; availability: DriverAvailability; location: { lat: string; lng: string; at: string } | null;
+};
+
+export type DriverDashboard = {
+  profile: DriverProfile;
+  deliveries: { delivered: number | string; deliveredToday: number | string; active: number | string };
+  earnings: { deliveryFeesKobo: number | string; payRuleConfigured: boolean };
+};
+
+export type DriverOrderSummary = {
+  orderNumber: string; status: OrderStatus; statusLabel: string;
+  pickup: { name: string; address: string }; destination: { address: string; city: string; state: string };
+  assignedAt: string | null; deliveredAt: string | null;
+};
+
+export type DriverOrder = Omit<CustomerOrder, "payment" | "payments" | "deliveryCode" | "timeline"> & {
+  customer: { name: string; phone?: string };
+  distributor: { businessName: string; pickupAddress: string; pickupState: string; pickupLat: string | null; pickupLng: string | null };
+};

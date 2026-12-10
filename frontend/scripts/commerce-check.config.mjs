@@ -1,3 +1,5 @@
+import { execFileSync } from "node:child_process";
+
 /**
  * D-144 browser journeys against the real local commerce API (Compose stack + seed-local-commerce.mjs).
  * Included only when the verifier runs with COMMERCE_API=enabled, because they create real (local) orders.
@@ -64,6 +66,7 @@ export function commerceJourneys() {
       expect: [{ name: "someone else's (or a made-up) order number is not found without its token", js: "!document.querySelector('[data-order]')" }],
     },
     ...distributorJourneys(main),
+    ...driverJourneys(main),
   ];
 }
 
@@ -73,7 +76,7 @@ function distributorJourneys(main) {
     { type: { selector: "#auth-email", text: "distributor.demo@example.test" } }, { type: { selector: "#auth-password", text: "RockTama-Local-Demo-Only!" } },
     { click: "form[aria-label=\"Account login\"] button[type=submit]" }, { waitFor: "location.pathname==='/account/dashboard' && !!document.querySelector('[data-distributor-workspace]')" }];
   const base = { page: "home", kind: "functional", selector: "main", viewports: ["mobile", "desktop"] };
-  const status = (scope) => `${scope}.querySelector('[role=status][aria-live]')?.textContent ?? ''`;
+  const status = (scope) => `${scope}.querySelector('[data-form-result]')?.textContent ?? ''`;
   return [
     {
       ...base, name: "commerce-distributor-workspace", actions: login,
@@ -88,6 +91,13 @@ function distributorJourneys(main) {
       expect: [
         { name: "order detail shows customer, items, total and progress from the API", js: `(()=>{const a=${main}.querySelector('[data-distributor-order]');return /^RT-ORD-/.test(a.dataset.distributorOrder) && !!a.querySelector('#customer-heading') && !!a.querySelector('#items-heading') && !!a.querySelector('[data-order-tracker]')})()` },
       ],
+    },
+    {
+      ...base, name: "commerce-distributor-request-driver", viewports: ["desktop"],
+      actions: [...login, { navigate: "/account/dashboard/orders?status=awaiting_driver" }, { waitFor: "!!document.querySelector('[data-distributor-orders] a')" },
+        { evaluate: "location.href=document.querySelector('[data-distributor-orders] a').getAttribute('href');true" }, { waitFor: "document.querySelector('[data-distributor-order]')?.dataset.orderStatus==='awaiting_driver'" },
+        { click: "section[aria-labelledby=actions-heading] .flex form button[type=submit]" }, { waitFor: "!!document.querySelector('[data-form-result=saved],[data-form-result=error]') || document.querySelector('[data-distributor-order]')?.dataset.orderStatus!=='awaiting_driver'" }],
+      expect: [{ name: "Find a driver now reports an honest result (queued again or driver assigned)", js: "!document.querySelector('[data-form-result=error]')" }],
     },
     {
       ...base, name: "commerce-distributor-other-order", actions: [...login, { navigate: "/account/dashboard/orders/RT-ORD-20261210-ZZZZZZ" }, { waitFor: "document.readyState==='complete' && /not found|could not be found|404/i.test(document.body.innerText)" }],
@@ -120,6 +130,74 @@ function distributorJourneys(main) {
     {
       ...base, name: "commerce-distributor-guard", actions: [{ clearCookies: true }, { navigate: "/account/dashboard/stock" }, { waitFor: "document.readyState==='complete'" }],
       expect: [{ name: "signed-out visitor never sees stock", js: "!document.querySelector('[data-stock]')" }],
+    },
+  ];
+}
+
+/**
+ * D-146: the seeded local driver works a real delivery through the API. The customer's delivery code is
+ * read from the local database only by this test (standing in for the customer reading it out); the app
+ * itself never shows the code to drivers.
+ */
+function localDeliveryCode(orderNumber) {
+  if (!/^RT-ORD-\d{8}-[A-Z0-9]{6}$/.test(orderNumber)) throw new Error(`bad order number ${orderNumber}`);
+  return execFileSync("docker", ["exec", "rocktama-db-1", "psql", "-U", "rocktama_app", "-d", "rocktama", "-Atc",
+    `SELECT dl.otp_code FROM commerce.deliveries dl JOIN commerce.orders o ON o.id = dl.order_id WHERE o.order_number = '${orderNumber}'`], { encoding: "utf8" }).trim();
+}
+
+function driverJourneys(main) {
+  const login = [{ clearCookies: true }, { navigate: "/account/login" }, { waitFor: "!!document.querySelector('form[aria-label=\"Account login\"] button[type=submit]:not([disabled])')" },
+    { type: { selector: "#auth-email", text: "driver.demo@example.test" } }, { type: { selector: "#auth-password", text: "RockTama-Local-Demo-Only!" } },
+    { click: "form[aria-label=\"Account login\"] button[type=submit]" }, { waitFor: "location.pathname==='/driver' && !!document.querySelector('[data-driver-workspace]')" }];
+  const base = { page: "home", kind: "functional", selector: "main", viewports: ["desktop"] };
+  const toggle = "document.querySelector('section[aria-labelledby=availability-heading] form button[type=submit]')";
+  const status = () => "document.querySelector('[data-driver-order]')?.dataset.orderStatus";
+  const nextStep = "section[aria-labelledby=next-step] > form";
+  const submitIf = (state) => ({ evaluate: `${status()}==='${state}' && document.querySelector('${nextStep} button[type=submit]').click();true` });
+  return [
+    {
+      ...base, name: "commerce-driver-workspace", viewports: ["mobile", "desktop"], actions: login,
+      expect: [
+        { name: "driver overview shows live availability, numbers and active deliveries", js: `!!${main}.querySelector('[data-availability]') && ${main}.querySelectorAll('section[aria-label="Delivery numbers"] > div').length===4 && !!${main}.querySelector('#active-heading')` },
+        { name: "no sample deliveries when the live API is on", js: `!${main}.textContent.includes('sample stops')` },
+      ],
+    },
+    {
+      ...base, name: "commerce-driver-availability",
+      actions: [...login, { evaluate: `${toggle}.textContent==='Go offline' && ${toggle}.click();true` }, { waitFor: "document.querySelector('[data-online]')?.dataset.online==='false'" },
+        { evaluate: `${toggle}.click();true` }, { waitFor: "document.querySelector('[data-online]')?.dataset.online==='true'" }, { navigate: "/driver" }, { waitFor: "!!document.querySelector('[data-online]')" }],
+      expect: [{ name: "going offline and online again is saved by the API", js: "document.querySelector('[data-online]').dataset.online==='true' && !!document.querySelector('[data-availability]')" }],
+    },
+    {
+      ...base, name: "commerce-driver-delivery",
+      actions: [...login, { navigate: "/driver/deliveries" }, { waitFor: "!!document.querySelector('section[aria-labelledby=active-deliveries] [data-driver-orders] a')", timeout: 30000 },
+        { evaluate: "location.href=document.querySelector('section[aria-labelledby=active-deliveries] [data-driver-orders] a').getAttribute('href');true" }, { waitFor: "!!document.querySelector('[data-driver-order]')" },
+        { waitFor: `!!document.querySelector('${nextStep} button[type=submit]:not([disabled])')` }, submitIf("driver_assigned"), { waitFor: `['picking_up','out_for_delivery'].includes(${status()})`, timeout: 30000 },
+        { waitFor: `${status()}!=='picking_up' || !!document.querySelector('${nextStep} button[type=submit]:not([disabled])')`, timeout: 30000 },
+        submitIf("picking_up"), { waitFor: `${status()}==='out_for_delivery' && !!document.querySelector('input[name=otp]')`, timeout: 30000 },
+        { type: { selector: "input[name=otp]", text: "000000" } }, { click: `${nextStep} button[type=submit]` }, { waitFor: `/not correct/.test(document.querySelector('${nextStep} [data-form-result]')?.textContent ?? '')` },
+        { evaluate: "window.__wrongCodeRefused=document.querySelector('[data-driver-order]').dataset.orderStatus==='out_for_delivery';true" },
+        { run: async ({ evaluate }) => {
+          const code = localDeliveryCode(await evaluate("document.querySelector('[data-driver-order]').dataset.driverOrder"));
+          return `(()=>{const i=document.querySelector('input[name=otp]');i.value=${JSON.stringify(code)};document.querySelector('${nextStep}').requestSubmit();return true})()`;
+        } },
+        { waitFor: `${status()}==='delivered'` }],
+      expect: [
+        { name: "a wrong delivery code is refused and the order stays out for delivery", js: "window.__wrongCodeRefused===true" },
+        { name: "pickup → depart → correct code completes the delivery", js: "document.querySelector('[data-driver-order]').dataset.orderStatus==='delivered' && !!document.querySelector('[data-delivered]')" },
+      ],
+    },
+    {
+      ...base, name: "commerce-driver-other-order", selector: "body",
+      actions: [...login, { navigate: "/driver/deliveries/RT-ORD-20261210-ZZZZZZ" }, { waitFor: "document.readyState==='complete' && /not found|could not be found|404/i.test(document.body.innerText)" }],
+      expect: [{ name: "an order not assigned to this driver is not found", js: "!document.querySelector('[data-driver-order]')" }],
+    },
+    {
+      ...base, name: "commerce-driver-settings",
+      actions: [...login, { navigate: "/driver/profile" }, { waitFor: "!!document.querySelector('input[name=capacityUnits]')" },
+        { type: { selector: "input[name=capacityUnits]", text: "200" } }, { click: "section[aria-labelledby=delivery-settings] button[type=submit]" },
+        { waitFor: "/saved|error|invalid/i.test(document.querySelector('section[aria-labelledby=delivery-settings] [data-form-result]')?.textContent ?? '')" }],
+      expect: [{ name: "delivery settings save through the API", js: "/Vehicle details saved/.test(document.querySelector('section[aria-labelledby=delivery-settings] [data-form-result]').textContent)" }],
     },
   ];
 }

@@ -1,5 +1,7 @@
 # Session Handoff
 
+**Driver dashboard (D-146), 2026-12-10:** `/driver` live availability and deliveries; `/driver/deliveries/<number>` start pickup → depart → customer code. Action buttons stay disabled until hydration (`lib/hydrated.ts`): a pre-hydration Server Action POST under PPR renders a blank page. Local rate limits (orders 30/h, registrations 10/window) trip on repeated full test runs; clear `auth.rate_limits` in the **local** DB only. Next: admin console.
+
 **Distributor dashboard (D-145), 2026-12-10:** with `COMMERCE_API=enabled`, approved distributors manage orders (`/account/dashboard/orders`), stock and business profile on the API. Journeys `commerce-distributor-*` in `scripts/commerce-check.config.mjs` (log in as the README demo distributor). Next: driver dashboard, then admin console.
 
 **Commerce storefront (D-144), 2026-12-10:** with `COMMERCE_API=enabled` + `API_URL`, checkout creates real API orders; `/orders/<number>` tracks/pays/cancels; `/receipts/<number>` gives PDF/PNG/WhatsApp. Local data: `node backend/scripts/seed-local-commerce.mjs`. Journeys: `scripts/commerce-check.config.mjs`. Next: distributor, driver and admin dashboards on the API (pages still show sample data).

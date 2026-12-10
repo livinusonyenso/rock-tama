@@ -47,7 +47,6 @@ async function OrderDetail({ params }: Props) {
   if (!result.ok) return <DashboardPanel path={path}><p role="alert" className={styles.notice}>{result.error.message}</p></DashboardPanel>;
   const order = result.data.order;
   const paid = order.payments.find((payment) => payment.status === "paid");
-  const button = "focus-ring inline-flex min-h-11 items-center rounded-button px-5 text-sm font-semibold";
 
   return (
     <DashboardPanel path={path}>
@@ -63,8 +62,8 @@ async function OrderDetail({ params }: Props) {
           <section aria-labelledby="actions-heading" className={`${styles.card} grid gap-4 p-5`}>
             <h2 id="actions-heading" className="font-serif text-xl font-bold text-forest-heading">Actions</h2>
             <div className="flex flex-wrap gap-3">
-              {order.status === "paid" && <form action={acceptOrder.bind(null, order.orderNumber)}><button data-accept className={`${button} bg-forest-850 text-on-dark`}>Accept order</button></form>}
-              {order.status === "awaiting_driver" && <form action={requestDriver.bind(null, order.orderNumber)}><button data-request-driver className={`${button} bg-forest-850 text-on-dark`}>Find a driver now</button></form>}
+              {order.status === "paid" && <ActionForm key="accept" action={acceptOrder.bind(null, order.orderNumber)} submitLabel="Accept order" pendingLabel="Accepting…"><></></ActionForm>}
+              {order.status === "awaiting_driver" && <ActionForm key="driver" action={requestDriver.bind(null, order.orderNumber)} submitLabel="Find a driver now" pendingLabel="Searching…"><></></ActionForm>}
             </div>
             <details>
               <summary className="cursor-pointer text-sm font-semibold text-error">Reject this order</summary>

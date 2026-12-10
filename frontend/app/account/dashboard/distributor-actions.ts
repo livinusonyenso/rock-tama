@@ -50,14 +50,20 @@ export async function updateStock(productId: string, _previous: FormResult, form
 
 const orderPath = (orderNumber: string) => `${routes.accountDashboardOrders.path}/${orderNumber}`;
 
-export async function acceptOrder(orderNumber: string) {
-  if (isOrderNumber(orderNumber)) await commerceCall(`/distributor/orders/${orderNumber}/accept`, { method: "POST" });
+export async function acceptOrder(orderNumber: string): Promise<FormResult> {
+  if (!isOrderNumber(orderNumber)) return failed("Unknown order.");
+  const result = await commerceCall(`/distributor/orders/${orderNumber}/accept`, { method: "POST" });
+  if (!result.ok) return failed(result.error.message);
   revalidatePath(orderPath(orderNumber));
+  return saved("Order accepted. We are finding a driver.");
 }
 
-export async function requestDriver(orderNumber: string) {
-  if (isOrderNumber(orderNumber)) await commerceCall(`/distributor/orders/${orderNumber}/request-driver`, { method: "POST" });
+export async function requestDriver(orderNumber: string): Promise<FormResult> {
+  if (!isOrderNumber(orderNumber)) return failed("Unknown order.");
+  const result = await commerceCall(`/distributor/orders/${orderNumber}/request-driver`, { method: "POST" });
+  if (!result.ok) return failed(result.error.message);
   revalidatePath(orderPath(orderNumber));
+  return saved("Driver search started.");
 }
 
 export async function rejectOrder(orderNumber: string, _previous: FormResult, form: FormData): Promise<FormResult> {
