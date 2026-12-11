@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { connection } from "next/server";
+import { ConsoleLoading } from "@/components/admin/ConsoleLoading";
 import { ConsoleShell } from "@/components/admin/ConsoleShell";
 import { ApiError, card, money, OrderLink, PageTitle, when } from "@/components/admin/console-ui";
 import { requireLiveAdmin } from "@/lib/server/admin-console";
@@ -14,7 +15,7 @@ const providerFilters = ["", "paystack", "bank_transfer", "test"];
 
 /** Every payment attempt; bank transfers waiting for a person are confirmed on the order page (D-147). */
 export default function AdminPaymentsPage({ searchParams }: Props) {
-  return <Suspense fallback={<p className="p-8" role="status">Loading payments…</p>}><Payments searchParams={searchParams} /></Suspense>;
+  return <Suspense fallback={<ConsoleLoading current="/admin/payments" label="Loading payments" />}><Payments searchParams={searchParams} /></Suspense>;
 }
 
 async function Payments({ searchParams }: Props) {

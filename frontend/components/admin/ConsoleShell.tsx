@@ -15,8 +15,11 @@ const nav: { href: string; label: string; icon: IconName }[] = [
   { href: "/admin/settings", label: "Settings", icon: "settings" },
 ];
 
-/** Live admin console layout (D-147). Server Component; every link is a real page. */
-export function ConsoleShell({ current, adminName, children }: { current: string; adminName: string; children: ReactNode }) {
+/**
+ * Live admin console layout (D-147). Server Component; every link is a real page. Without `adminName` it is the
+ * loading frame (ConsoleLoading): navigation only, a placeholder where the signed-in admin and sign-out go.
+ */
+export function ConsoleShell({ current, adminName, children }: { current: string; adminName?: string; children: ReactNode }) {
   const link = (item: (typeof nav)[number], compact = false) => {
     const active = item.href === current;
     return (
@@ -32,7 +35,9 @@ export function ConsoleShell({ current, adminName, children }: { current: string
         <Link href="/admin" aria-label="Rock Tama admin console" className="mx-auto focus-ring-dark"><Logo variant="footer" className="h-16" eager /></Link>
         <p className="mt-3 text-center text-xs font-semibold uppercase tracking-eyebrow text-gold-500">Admin console</p>
         <nav className="mt-6 flex-1"><ul className="space-y-1">{nav.map((item) => <li key={item.href}>{link(item)}</li>)}</ul></nav>
-        <div className="border-t border-on-dark/20 px-2 pt-3 text-sm"><p className="truncate text-on-dark/80">{adminName}</p><LogoutButton /></div>
+        <div className="border-t border-on-dark/20 px-2 pt-3 text-sm">
+          {adminName ? <><p className="truncate text-on-dark/80">{adminName}</p><LogoutButton /></> : <span aria-hidden="true" className="block h-4 w-3/4 rounded bg-on-dark/15 motion-safe:animate-pulse" />}
+        </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <nav aria-label="Admin navigation (compact)" className="relative overflow-x-auto bg-forest-950 md:hidden">

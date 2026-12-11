@@ -13,6 +13,8 @@ import { DEMO_PERIOD, channels, dailyOrders, dailySales, kpis, lowStock, recentO
 import { readAdminSession } from "@/lib/server/admin/auth";
 import { liveAdmin } from "@/lib/server/admin-console";
 import { ConsoleShell } from "@/components/admin/ConsoleShell";
+import { ConsoleLoading, ConsoleSpinner } from "@/components/admin/ConsoleLoading";
+import { commerceEnabled } from "@/lib/server/commerce-api";
 import { ConsoleOverview } from "@/components/admin/ConsoleOverview";
 
 export const metadata: Metadata = { title: "Admin dashboard", robots: { index: false, follow: false } };
@@ -33,7 +35,7 @@ const comingSoon = (label: string) => (
  */
 export default function AdminPage() {
   return (
-    <Suspense fallback={<p className="p-8 text-center" role="status">Loading admin…</p>}>
+    <Suspense fallback={commerceEnabled() ? <ConsoleLoading current="/admin" label="Loading overview" /> : <div className="grid min-h-screen place-items-center"><ConsoleSpinner label="Loading admin" /></div>}>
       <AdminEntry />
     </Suspense>
   );

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { connection } from "next/server";
+import { ConsoleLoading } from "@/components/admin/ConsoleLoading";
 import { ConsoleShell } from "@/components/admin/ConsoleShell";
 import { ApiError, card, OrderLink, PageTitle, when } from "@/components/admin/console-ui";
 import { requireLiveAdmin } from "@/lib/server/admin-console";
@@ -11,7 +12,7 @@ const label = { offline: "Offline", available: "Available", assigned: "Assigned"
 
 /** Drivers, deliveries in progress and the no-driver queue (D-147). Assignment happens on the order page. */
 export default function AdminLogisticsPage() {
-  return <Suspense fallback={<p className="p-8" role="status">Loading logistics…</p>}><Body /></Suspense>;
+  return <Suspense fallback={<ConsoleLoading current="/admin/logistics" label="Loading logistics" />}><Body /></Suspense>;
 }
 
 async function Body() {

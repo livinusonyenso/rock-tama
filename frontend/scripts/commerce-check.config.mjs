@@ -270,7 +270,10 @@ function adminJourneys(placeOrder) {
         { navigate: "/admin/logistics" }, { waitFor: "!!document.querySelector('[data-logistics-drivers]')" },
         { navigate: "/admin/users?role=distributor" }, { waitFor: "!!document.querySelector('[data-admin-users]')" }, { evaluate: "sessionStorage.setItem('u1',String(!!document.querySelector('[data-user=\"distributor.demo@example.test\"]')));true" },
         { navigate: "/admin/settings" }, { waitFor: "!!document.querySelector('[data-setting=delivery_fee]')" }],
-      expect: [{ name: "payments, logistics, accounts and settings load from the API", js: "sessionStorage.getItem('p1')==='true' && sessionStorage.getItem('u1')==='true' && !!document.querySelector('[data-product]') && !!document.querySelector('[data-payment-gateway]')" }],
+      expect: [
+        { name: "payments, logistics, accounts and settings load from the API", js: "sessionStorage.getItem('p1')==='true' && sessionStorage.getItem('u1')==='true' && !!document.querySelector('[data-product]') && !!document.querySelector('[data-payment-gateway]')" },
+        { name: "the loading state keeps the sidebar (highlighted page) and shows a labelled spinner", server: async ({ evaluate }) => (await evaluate("(async()=>{const t=await (await fetch('/admin/orders')).text();const d=new DOMParser().parseFromString(t,'text/html');const l=d.querySelector('[data-console-loading]');return !!l && !!d.querySelector('aside[aria-label=\\'Admin navigation\\'] a[href=\\'/admin/orders\\'][aria-current=page]') && /Loading orders/.test(l.querySelector('[role=status]')?.textContent ?? '')})()")) === true },
+      ],
     },
     {
       ...base, name: "commerce-admin-guard", selector: "body",

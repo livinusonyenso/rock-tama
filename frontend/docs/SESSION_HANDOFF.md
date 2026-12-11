@@ -1,5 +1,7 @@
 # Session Handoff
 
+**Admin loading state, 2026-12-11:** console pages show `ConsoleLoading` (sidebar stays, highlighted page, skeleton + labelled spinner) as their Suspense fallback. Local `frontend/.env.local` still lacks `COMMERCE_API=enabled`, so `next dev` shows the D-128 demo admin until the owner adds it.
+
 **QA 2026-12-10:** backend 37/37 + 46/46, commerce journeys 232/232, lint/tsc/build clean. Browser journeys leave queued orders in the shared local DB; cancel them via the admin API before `npm run test:compose` or the no-driver step fails.
 
 **Admin console (D-147), 2026-12-10:** with `COMMERCE_API=enabled`, `admin.demo@example.test` (created locally with `backend/src/create-admin.mjs`, see README) signs in at `/account/login` and gets the live `/admin` console; the D-128 demo admin is unchanged. Every console page calls `connection()` (otherwise prerendered with a baked-in redirect). Next: final QA and report.

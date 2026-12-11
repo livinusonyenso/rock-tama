@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { assignDriver, cancelOrder, rejectTransfer, rematchOrder, resetDeliveryCode, resolveReview, verifyTransfer } from "@/app/admin/console-actions";
+import { ConsoleLoading } from "@/components/admin/ConsoleLoading";
 import { ConsoleShell } from "@/components/admin/ConsoleShell";
 import { ApiError, card, input, money, PageTitle, when } from "@/components/admin/console-ui";
 import { OrderTracker } from "@/components/orders/OrderTracker";
@@ -22,7 +23,7 @@ type Props = { params: Promise<{ number: string }> };
 
 /** Everything about one order for support and finance, with the admin actions the API allows (D-147). */
 export default function AdminOrderPage({ params }: Props) {
-  return <Suspense fallback={<p className="p-8" role="status">Loading order…</p>}><Detail params={params} /></Suspense>;
+  return <Suspense fallback={<ConsoleLoading current="/admin/orders" label="Loading order" />}><Detail params={params} /></Suspense>;
 }
 
 const CANCELLABLE = ["received", "paid", "processing", "awaiting_driver", "driver_assigned"];

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { saveProduct, saveSetting } from "@/app/admin/console-actions";
+import { ConsoleLoading } from "@/components/admin/ConsoleLoading";
 import { ConsoleShell } from "@/components/admin/ConsoleShell";
 import { ApiError, card, input, PageTitle } from "@/components/admin/console-ui";
 import { ActionForm } from "@/components/ui/ActionForm";
@@ -20,7 +21,7 @@ const settingHelp: Record<string, string> = {
 
 /** Platform configuration and catalogue prices (D-147). The API validates every value and audits each change. */
 export default function AdminSettingsPage() {
-  return <Suspense fallback={<p className="p-8" role="status">Loading settings…</p>}><Settings /></Suspense>;
+  return <Suspense fallback={<ConsoleLoading current="/admin/settings" label="Loading settings" />}><Settings /></Suspense>;
 }
 
 async function Settings() {

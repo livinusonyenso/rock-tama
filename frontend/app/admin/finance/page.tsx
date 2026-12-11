@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { generateSettlements, markSettlementPaid } from "@/app/admin/console-actions";
+import { ConsoleLoading } from "@/components/admin/ConsoleLoading";
 import { ConsoleShell } from "@/components/admin/ConsoleShell";
 import { ApiError, card, input, money, PageTitle, Stat, when } from "@/components/admin/console-ui";
 import { ActionForm } from "@/components/ui/ActionForm";
@@ -14,7 +15,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Verified revenue, reconciliation, CSV export and distributor settlements (records only; no money moves) (D-147). */
 export default function AdminFinancePage({ searchParams }: Props) {
-  return <Suspense fallback={<p className="p-8" role="status">Loading finance…</p>}><Finance searchParams={searchParams} /></Suspense>;
+  return <Suspense fallback={<ConsoleLoading current="/admin/finance" label="Loading finance" />}><Finance searchParams={searchParams} /></Suspense>;
 }
 
 async function Finance({ searchParams }: Props) {

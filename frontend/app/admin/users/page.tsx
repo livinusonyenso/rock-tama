@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { setUserStatus } from "@/app/admin/console-actions";
+import { ConsoleLoading } from "@/components/admin/ConsoleLoading";
 import { ConsoleShell } from "@/components/admin/ConsoleShell";
 import { ApiError, card, input, PageTitle, when } from "@/components/admin/console-ui";
 import { ActionForm } from "@/components/ui/ActionForm";
@@ -16,7 +17,7 @@ const statuses = ["", "pending", "approved", "suspended", "rejected"];
 
 /** Accounts by role and status; approve distributors and drivers, suspend or reject with a reason (D-147). */
 export default function AdminUsersPage({ searchParams }: Props) {
-  return <Suspense fallback={<p className="p-8" role="status">Loading accounts…</p>}><Users searchParams={searchParams} /></Suspense>;
+  return <Suspense fallback={<ConsoleLoading current="/admin/users" label="Loading accounts" />}><Users searchParams={searchParams} /></Suspense>;
 }
 
 async function Users({ searchParams }: Props) {

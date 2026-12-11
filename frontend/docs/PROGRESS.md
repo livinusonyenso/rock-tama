@@ -1,6 +1,6 @@
 # Progress
 
-_Last updated: 2026-12-10_
+_Last updated: 2026-12-11_
 
 ## Current state
 
@@ -14,6 +14,7 @@ _Last updated: 2026-12-10_
 
 | Date | Task | Verification |
 |---|---|---|
+| 2026-12-11 | **D-147 admin loading state**: `ConsoleLoading` keeps the console sidebar (current page highlighted) while a page loads, with skeleton blocks and a labelled gold spinner, on all 8 console pages; `ConsoleShell` `adminName` optional for the loading frame | `npm run lint` ✓ · `npx tsc --noEmit` ✓ · `npm run build` ✓ · `COMMERCE_API=enabled npm run verify:visual -- --kind functional --section commerce-admin-overview,commerce-admin-lookup,commerce-admin-finance,commerce-admin-pages,commerce-admin-guard` 56/56, including a new check that the streamed `/admin/orders` loading state has the highlighted sidebar and "Loading orders" status · loading frame captured with JS off at 1440 and 375 and reviewed (mobile capture cropped by headless minimum window width; fonts not loaded in the file capture) · transfer journeys not re-run (they add orders to the shared local DB) |
 | 2026-12-10 | **D-143 commerce backend**: `commerce` schema (catalogue, distributor stock, orders, payments, receipts, drivers, deliveries, order events, audit log, notification outbox, settlements, settings), `auth.set_account_status()`; services for pricing, idempotent orders, stock reservation, payment verification (Paystack + sandbox + admin-verified transfer), receipts with WhatsApp share text, driver scoring and matching with queue/back-off, OTP delivery proof; worker for expiry, matching retries and notifications; `/api/v1` routes for all four roles | `npm test` 37/37 · `npm run test:compose` 46/46, including the end-to-end commerce test (idempotency, 6 concurrent orders with stock for 4 → exactly 4 succeed, pay-once, duplicate payment refused, receipt token access, tenant isolation, OTP lock counter, no-driver queue → match on driver online, bank transfer exact-amount check, reservation expiry, sandbox notifications, suspension) · migration applied to the local Compose database · frontend lint/tsc unchanged (no frontend code changed) |
 | 2026-11-14 | Project audit (versions, config, files) | Inspected; lint + tsc pass on the starter |
 | 2026-11-14 | Reference saved to `docs/reference/homepage-reference.png`; colours sampled | Values in `DESIGN_SYSTEM.md` |

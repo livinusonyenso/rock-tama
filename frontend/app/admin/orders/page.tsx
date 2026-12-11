@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { lookupPurchase } from "@/app/admin/console-actions";
+import { ConsoleLoading } from "@/components/admin/ConsoleLoading";
 import { ConsoleShell } from "@/components/admin/ConsoleShell";
 import { ApiError, card, input, money, OrderLink, PageTitle, when } from "@/components/admin/console-ui";
 import { requireLiveAdmin } from "@/lib/server/admin-console";
@@ -16,7 +17,7 @@ const statuses: [string, string][] = [["", "All"], ["received", "Awaiting paymen
 
 /** All orders with filters, and the purchase lookup by any ID (D-147). */
 export default function AdminOrdersPage({ searchParams }: Props) {
-  return <Suspense fallback={<p className="p-8" role="status">Loading orders…</p>}><Orders searchParams={searchParams} /></Suspense>;
+  return <Suspense fallback={<ConsoleLoading current="/admin/orders" label="Loading orders" />}><Orders searchParams={searchParams} /></Suspense>;
 }
 
 async function Orders({ searchParams }: Props) {
