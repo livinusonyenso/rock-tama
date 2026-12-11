@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { ConsoleLoading } from "@/components/admin/ConsoleLoading";
-import { ConsoleShell } from "@/components/admin/ConsoleShell";
+import { AdminLoading } from "@/components/admin/AdminLoading";
+import { AdminShell } from "@/components/admin/AdminShell";
 import { ApiError, card, OrderLink, PageTitle, when } from "@/components/admin/console-ui";
 import { requireLiveAdmin } from "@/lib/server/admin-console";
 import { commerceCall, type Logistics } from "@/lib/server/commerce-api";
@@ -12,7 +12,7 @@ const label = { offline: "Offline", available: "Available", assigned: "Assigned"
 
 /** Drivers, deliveries in progress and the no-driver queue (D-147). Assignment happens on the order page. */
 export default function AdminLogisticsPage() {
-  return <Suspense fallback={<ConsoleLoading current="/admin/logistics" label="Loading logistics" />}><Body /></Suspense>;
+  return <Suspense fallback={<AdminLoading current="/admin/logistics" label="Loading logistics" />}><Body /></Suspense>;
 }
 
 async function Body() {
@@ -20,7 +20,7 @@ async function Body() {
   const admin = await requireLiveAdmin();
   const result = await commerceCall<Logistics>("/admin/logistics");
   return (
-    <ConsoleShell current="/admin/logistics" adminName={admin.name}>
+    <AdminShell current="/admin/logistics" adminName={admin.name}>
       <PageTitle note="Matching runs automatically; queued orders are retried with back-off. Open an order to assign a driver by hand.">Logistics</PageTitle>
       {!result.ok ? <ApiError message={result.error.message} /> : (
         <div className="grid gap-5">
@@ -45,6 +45,6 @@ async function Body() {
           </section>
         </div>
       )}
-    </ConsoleShell>
+    </AdminShell>
   );
 }

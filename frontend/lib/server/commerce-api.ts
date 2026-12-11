@@ -321,6 +321,21 @@ export type FinanceSummary = {
   reconciliation: { amountMismatches: Count; progressedWithoutPayment: Count; paidWithoutReceipt: Count };
 };
 export type Settlement = { id: string; business_name: string; period_start: string; period_end: string; order_count: number; gross_kobo: Count; commission_kobo: Count; net_kobo: Count; status: "pending" | "paid"; paid_reference: string | null; paid_at: string | null };
+/** GET /admin/dashboard (D-148): live figures for the admin dashboard; money in kobo. */
+export type AdminDashboard = {
+  days: number;
+  sales: { kobo: Count; previousKobo: Count };
+  orders: { count: Count; previous: Count };
+  customers: { total: Count; new: Count; previousNew: Count };
+  pending: { distributors: Count; drivers: Count };
+  inventory: { availableUnits: Count };
+  daily: { date: string; salesKobo: Count; orders: Count }[];
+  channels: { channel: "customer" | "guest" | "distributor"; orders: Count }[];
+  lowStock: { businessName: string; productName: string; productDetail: string; units: Count; threshold: number }[];
+  topProducts: { productId: string; name: string; detail: string; imagePath: string | null; units: Count; revenueKobo: Count }[];
+  recentOrders: AdminOrderRow[];
+  attention: { needsReview: Count; transfersToCheck: Count };
+};
 export type Logistics = {
   drivers: { id: string; name: string; phone: string | null; vehicleType: string | null; accountStatus: string; availability: DriverAvailability; location: { lat: string; lng: string; at: string } | null; managedBy: string; capacityUnits: number; delivered: Count }[];
   queue: { orderNumber: string; deliveryState: string; createdAt: string; matchAttempts: number; nextMatchAt: string | null }[];

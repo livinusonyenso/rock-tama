@@ -167,7 +167,7 @@ audit history), `GET /orders` (`?status=&distributorId=&customerId=&driverId=&pa
 | Receipt view, PDF, PNG, print, WhatsApp share (D-144) | ✅ `/receipts/<number>`; guest access via the order token (API change in D-144) |
 | Distributor dashboard: orders, stock, business profile (D-145) | ✅ with `COMMERCE_API=enabled`; 84 browser checks against the local API |
 | Driver dashboard: availability, deliveries, pickup → OTP delivery (D-146) | ✅ with `COMMERCE_API=enabled`; journeys include a full delivery with wrong-code refusal |
-| Admin console: lookup, orders, transfer checks, logistics, accounts, finance/CSV/settlements, settings (D-147) | ✅ with `COMMERCE_API=enabled` and an operator-created admin; journeys include wrong-amount and exact-amount transfers |
+| Admin console: dashboard (D-148, D-128 design on live data), lookup, orders, transfer checks, logistics, users, finance/CSV/settlements, settings (D-147) | ✅ with `COMMERCE_API=enabled` and an operator-created admin; journeys include wrong-amount and exact-amount transfers |
 | Password recovery, phone/email verification | ❌ needs an email/SMS provider |
 | Real email | 🔑 Resend key + `NOTIFY_LIVE=enabled` |
 | SMS, WhatsApp Business, push | 🔑 no provider integrated; messages are recorded as `sandbox` |

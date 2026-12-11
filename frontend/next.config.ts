@@ -42,7 +42,7 @@ function missingDeliveryConfig() {
 
 const stagingMode = () => process.env.DEPLOY_MODE === "staging" || (
   process.env.DEPLOY_MODE !== "production" &&
-  (missingDeliveryConfig().length > 0 || unverifiedClaims().length > 0 || launchPlaceholders().length > 0 || paymentProblem() !== null || adminProblem() !== null)
+  (missingDeliveryConfig().length > 0 || unverifiedClaims().length > 0 || launchPlaceholders().length > 0 || paymentProblem() !== null)
 );
 
 function blockOrWarn(message: string) {
@@ -98,17 +98,6 @@ function paymentProblem(): string | null {
 }
 
 /**
- * Admin readiness (D-128): a public launch needs real admin credentials and a session-signing secret. Without
- * them the demo login (shown on the sign-in page) and a public fallback secret would protect the admin portal.
- */
-function adminProblem(): string | null {
-  const missing = ["ADMIN_EMAIL", "ADMIN_PASSWORD", "ADMIN_SESSION_SECRET"].filter((name) => !process.env[name]);
-  if (missing.length) return `admin portal not secured (missing ${missing.join(", ")})`;
-  if ((process.env.ADMIN_SESSION_SECRET ?? "").trim().length < 32) return "admin portal not secured (ADMIN_SESSION_SECRET must be at least 32 characters)";
-  return null;
-}
-
-/**
  * Demo sign-ins (D-133) are refused at runtime under DEPLOY_MODE=production on every host. Also fail the
  * build when a production deployment explicitly asks for them, so the conflict is caught before launch.
  */
@@ -116,12 +105,6 @@ function assertDemoAuthNotInProduction() {
   if (process.env.DEPLOY_MODE === "production" && process.env.DEMO_AUTH === "enabled") {
     throw new Error("Production deployment blocked: DEMO_AUTH=enabled is not allowed with DEPLOY_MODE=production.");
   }
-}
-
-function assertAdminReady() {
-  if (process.env.VERCEL_ENV !== "production") return;
-  const problem = adminProblem();
-  if (problem) blockOrWarn(`Production deployment blocked: ${problem}. See .env.example.`);
 }
 
 function assertPaymentsReady() {
@@ -148,7 +131,6 @@ export default function config(phase: string): NextConfig {
     assertNoUnverifiedClaims();
     assertNoLaunchPlaceholders();
     assertPaymentsReady();
-    assertAdminReady();
     assertDemoAuthNotInProduction();
   }
   if (!stagingMode()) return nextConfig;

@@ -4,8 +4,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { assignDriver, cancelOrder, rejectTransfer, rematchOrder, resetDeliveryCode, resolveReview, verifyTransfer } from "@/app/admin/console-actions";
-import { ConsoleLoading } from "@/components/admin/ConsoleLoading";
-import { ConsoleShell } from "@/components/admin/ConsoleShell";
+import { AdminLoading } from "@/components/admin/AdminLoading";
+import { AdminShell } from "@/components/admin/AdminShell";
 import { ApiError, card, input, money, PageTitle, when } from "@/components/admin/console-ui";
 import { OrderTracker } from "@/components/orders/OrderTracker";
 import { ActionForm } from "@/components/ui/ActionForm";
@@ -23,7 +23,7 @@ type Props = { params: Promise<{ number: string }> };
 
 /** Everything about one order for support and finance, with the admin actions the API allows (D-147). */
 export default function AdminOrderPage({ params }: Props) {
-  return <Suspense fallback={<ConsoleLoading current="/admin/orders" label="Loading order" />}><Detail params={params} /></Suspense>;
+  return <Suspense fallback={<AdminLoading current="/admin/orders" label="Loading order" />}><Detail params={params} /></Suspense>;
 }
 
 const CANCELLABLE = ["received", "paid", "processing", "awaiting_driver", "driver_assigned"];
@@ -35,13 +35,13 @@ async function Detail({ params }: Props) {
   if (!isOrderNumber(number)) notFound();
   const [result, logistics] = await Promise.all([commerceCall<{ order: AdminOrder }>(`/admin/orders/${number}`), commerceCall<Logistics>("/admin/logistics")]);
   if (!result.ok && result.status === 404) notFound();
-  if (!result.ok) return <ConsoleShell current="/admin/orders" adminName={admin.name}><ApiError message={result.error.message} /></ConsoleShell>;
+  if (!result.ok) return <AdminShell current="/admin/orders" adminName={admin.name}><ApiError message={result.error.message} /></AdminShell>;
   const o = result.data.order;
   const drivers = logistics.ok ? logistics.data.drivers.filter((d) => d.accountStatus === "approved") : [];
   const transfers = o.payments.filter((p) => p.provider === "bank_transfer" && p.status === "pending");
 
   return (
-    <ConsoleShell current="/admin/orders" adminName={admin.name}>
+    <AdminShell current="/admin/orders" adminName={admin.name}>
       <article data-admin-order={o.orderNumber} data-order-status={o.status} className="grid gap-5">
         <Link href="/admin/orders" className="text-sm font-semibold text-gold-700 underline underline-offset-4">← Orders</Link>
         <PageTitle note={<>Placed {when(o.createdAt)} · {o.distributor.businessName} ({o.distributor.pickupState}){o.receiptNumber && <> · Receipt <Link href={receiptHref(o.receiptNumber, {})} className="underline">{o.receiptNumber}</Link></>}</>}>
@@ -139,6 +139,6 @@ async function Detail({ params }: Props) {
           )}
         </section>
       </article>
-    </ConsoleShell>
+    </AdminShell>
   );
 }

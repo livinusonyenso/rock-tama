@@ -2,8 +2,8 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { generateSettlements, markSettlementPaid } from "@/app/admin/console-actions";
-import { ConsoleLoading } from "@/components/admin/ConsoleLoading";
-import { ConsoleShell } from "@/components/admin/ConsoleShell";
+import { AdminLoading } from "@/components/admin/AdminLoading";
+import { AdminShell } from "@/components/admin/AdminShell";
 import { ApiError, card, input, money, PageTitle, Stat, when } from "@/components/admin/console-ui";
 import { ActionForm } from "@/components/ui/ActionForm";
 import { requireLiveAdmin } from "@/lib/server/admin-console";
@@ -15,7 +15,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Verified revenue, reconciliation, CSV export and distributor settlements (records only; no money moves) (D-147). */
 export default function AdminFinancePage({ searchParams }: Props) {
-  return <Suspense fallback={<ConsoleLoading current="/admin/finance" label="Loading finance" />}><Finance searchParams={searchParams} /></Suspense>;
+  return <Suspense fallback={<AdminLoading current="/admin/finance" label="Loading finance" />}><Finance searchParams={searchParams} /></Suspense>;
 }
 
 async function Finance({ searchParams }: Props) {
@@ -29,7 +29,7 @@ async function Finance({ searchParams }: Props) {
   ]);
   const period = summary.ok ? summary.data.period : { from, to };
   return (
-    <ConsoleShell current="/admin/finance" adminName={admin.name}>
+    <AdminShell current="/admin/finance" adminName={admin.name}>
       <PageTitle note="Only payments verified by Paystack or matched to a bank statement count. Test-gateway payments are shown separately.">Finance</PageTitle>
       <form className={`${card} mb-5 flex flex-wrap items-end gap-3`} aria-label="Period">
         <label className="grid gap-1 text-sm font-semibold">From<input type="date" name="from" defaultValue={period.from} className={input} /></label>
@@ -88,6 +88,6 @@ async function Finance({ searchParams }: Props) {
           </ul>
         )}
       </section>
-    </ConsoleShell>
+    </AdminShell>
   );
 }

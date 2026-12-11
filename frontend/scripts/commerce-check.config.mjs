@@ -207,7 +207,7 @@ function driverJourneys(main) {
 function adminJourneys(placeOrder) {
   const login = [{ navigate: "/account/login" }, { waitFor: "!!document.querySelector('form[aria-label=\"Account login\"] button[type=submit]:not([disabled])')" },
     { type: { selector: "#auth-email", text: "admin.demo@example.test" } }, { type: { selector: "#auth-password", text: "RockTama-Local-Demo-Only!" } },
-    { click: "form[aria-label=\"Account login\"] button[type=submit]" }, { waitFor: "location.pathname==='/admin' && !!document.querySelector('[data-console-overview]')", timeout: 30000 }];
+    { click: "form[aria-label=\"Account login\"] button[type=submit]" }, { waitFor: "location.pathname==='/admin' && !!document.querySelector('[data-admin-dashboard]')", timeout: 30000 }];
   const base = { page: "home", kind: "functional", selector: "main", viewports: ["desktop"] };
   const result = (scope) => `document.querySelector('${scope} [data-form-result]')?.dataset.formResult`;
   // Guest places an order, chooses bank transfer and reports it as sent; the order number is kept for the admin.
@@ -218,10 +218,13 @@ function adminJourneys(placeOrder) {
   const openTransferOrder = [{ evaluate: "location.href='/admin/orders/'+sessionStorage.getItem('transferOrder');true" }, { waitFor: "!!document.querySelector('[data-transfer-review] button[type=submit]:not([disabled])')" }];
   return [
     {
-      ...base, name: "commerce-admin-overview", viewports: ["mobile", "desktop"], actions: [{ clearCookies: true }, ...login],
+      ...base, name: "commerce-admin-overview", selector: "body", viewports: ["mobile", "desktop"], actions: [{ clearCookies: true }, ...login],
       expect: [
-        { name: "approved API admin gets the live console, not the demo", js: "!!document.querySelector('[data-admin-console]') && !document.querySelector('[data-demo-notice]') && document.querySelectorAll('[data-admin-console] nav a[href^=\"/admin\"]').length>=7" },
-        { name: "overview shows verified money, review queues and logistics", js: "['#money-heading','#transfers-heading','#review-heading','#logistics-heading'].every(s=>!!document.querySelector(s))" },
+        { name: "one admin: the D-128 design (waterfall sidebar, greeting header) with the admin's own name and no demo notice", js: "!!document.querySelector('[data-admin-console] aside img[src*=waterfall]') && /Demo Admin/.test(document.querySelector('header').textContent) && !document.querySelector('[data-demo-notice]') && !/demo data/i.test(document.querySelector('main').textContent)" },
+        { name: "every sidebar item is a real page, with Customers, Wholesalers and Drivers under Users", js: "(()=>{const nav=document.querySelector(innerWidth>=768?'aside[aria-label=\"Admin navigation\"]':'nav[aria-label=\"Admin navigation (compact)\"]');const hrefs=[...nav.querySelectorAll('a')].map(a=>a.getAttribute('href'));return ['/admin','/admin/orders','/admin/payments','/admin/logistics','/admin/users','/admin/finance','/admin/settings','/admin/users?role=customer','/admin/users?role=distributor','/admin/users?role=driver'].every(h=>hrefs.includes(h)) && !nav.querySelector('[data-coming-soon]')})()" },
+        { name: "dashboard sections: 5 KPIs, sales chart, channels, recent orders, low stock, top products, quick actions, review queues and logistics", js: "document.querySelectorAll('[data-kpi]').length===5 && !!document.querySelector('[data-sales-chart] svg') && ['#channel-heading','#orders-heading','#stock-heading','#top-heading','#actions-heading','#money-heading','#transfers-heading','#review-heading','#logistics-heading'].every(s=>!!document.querySelector(s))" },
+        { name: "figures agree: Total Sales = chart total; channel orders add up to Total Orders; recent orders are real order numbers", js: "(()=>{const num=t=>Number(t.replace(/[^0-9.]/g,''));const sales=Math.round(num(document.querySelector('[data-kpi=sales] p:nth-of-type(2)').textContent));const chart=num(document.querySelector('[data-chart-total]').textContent);const orders=num(document.querySelector('[data-kpi=orders] p:nth-of-type(2)').textContent);const ch=[...document.querySelectorAll('[data-channel]')].reduce((a,e)=>a+num(e.querySelector('title').textContent.split(':')[1].split('orders')[0]),0);return sales===chart && ch===orders && [...document.querySelectorAll('[data-order]')].every(r=>/^RT-ORD-/.test(r.dataset.order))})()" },
+        { name: "Log out is reachable at every width (header)", js: "document.querySelector('header [data-logout]').checkVisibility()" },
       ],
     },
     {
@@ -272,7 +275,23 @@ function adminJourneys(placeOrder) {
         { navigate: "/admin/settings" }, { waitFor: "!!document.querySelector('[data-setting=delivery_fee]')" }],
       expect: [
         { name: "payments, logistics, accounts and settings load from the API", js: "sessionStorage.getItem('p1')==='true' && sessionStorage.getItem('u1')==='true' && !!document.querySelector('[data-product]') && !!document.querySelector('[data-payment-gateway]')" },
-        { name: "the loading state keeps the sidebar (highlighted page) and shows a labelled spinner", server: async ({ evaluate }) => (await evaluate("(async()=>{const t=await (await fetch('/admin/orders')).text();const d=new DOMParser().parseFromString(t,'text/html');const l=d.querySelector('[data-console-loading]');return !!l && !!d.querySelector('aside[aria-label=\\'Admin navigation\\'] a[href=\\'/admin/orders\\'][aria-current=page]') && /Loading orders/.test(l.querySelector('[role=status]')?.textContent ?? '')})()")) === true },
+        { name: "the loading state keeps the sidebar (highlighted page) and shows a labelled spinner", server: async ({ evaluate }) => (await evaluate("(async()=>{const t=await (await fetch('/admin/orders')).text();const d=new DOMParser().parseFromString(t,'text/html');const l=d.querySelector('[data-admin-loading]');return !!l && !!d.querySelector('aside[aria-label=\\'Admin navigation\\'] a[href=\\'/admin/orders\\'][aria-current=page]') && /Loading orders/.test(l.querySelector('[role=status]')?.textContent ?? '')})()")) === true },
+      ],
+    },
+    {
+      ...base, name: "commerce-admin-signed-out", selector: "body", viewports: ["mobile", "desktop"],
+      actions: [{ clearCookies: true }, { navigate: "/admin/orders" }, { waitFor: "location.pathname==='/account/login'" }],
+      expect: [
+        { name: "signed out: /admin answers with a redirect to the account sign-in (no admin HTML)", server: async ({ baseUrl }) => { const r = await fetch(`${baseUrl}/admin`, { redirect: "manual" }); return r.status >= 300 && r.status < 400 && (r.headers.get("location") ?? "").endsWith("/account/login"); } },
+        { name: "the old demo sign-in address /auth/admin leads to the account sign-in", server: async ({ baseUrl }) => { const r = await fetch(`${baseUrl}/auth/admin`, { redirect: "manual" }); return r.status >= 300 && r.status < 400 && (r.headers.get("location") ?? "").endsWith("/account/login"); } },
+        { name: "no admin console is shown", js: "!document.querySelector('[data-admin-console]')" },
+      ],
+    },
+    {
+      ...base, name: "commerce-admin-users-nav", viewports: ["mobile", "desktop"],
+      actions: [{ clearCookies: true }, ...login, { navigate: "/admin/users?role=driver" }, { waitFor: "!!document.querySelector('[data-admin-users]') || /No accounts/.test(document.querySelector('main').textContent)" }],
+      expect: [
+        { name: "Drivers is the current page and the list shows drivers only", js: "(()=>{const nav=document.querySelector(innerWidth>=768?'aside[aria-label=\"Admin navigation\"]':'nav[aria-label=\"Admin navigation (compact)\"]');return nav.querySelector('a[aria-current=page]').getAttribute('href')==='/admin/users?role=driver' && document.querySelector('main h1').textContent==='Drivers' && [...document.querySelectorAll('[data-user]')].every(u=>/driver/.test(u.textContent))})()" },
       ],
     },
     {
@@ -282,7 +301,7 @@ function adminJourneys(placeOrder) {
         { click: "form[aria-label=\"Account login\"] button[type=submit]" }, { waitFor: "location.pathname.startsWith('/account/dashboard')", timeout: 30000 },
         { navigate: "/admin/orders" }, { waitFor: "document.readyState==='complete' && location.pathname!=='/admin/orders'", timeout: 30000 }],
       expect: [
-        { name: "a signed-in customer is sent away from the console", js: "!document.querySelector('[data-admin-console]') && ['/auth/admin','/admin'].includes(location.pathname)" },
+        { name: "a signed-in customer is sent away from the console", js: "!document.querySelector('[data-admin-console]') && location.pathname!=='/admin/orders'" },
       ],
     },
   ];

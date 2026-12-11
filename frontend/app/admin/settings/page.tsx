@@ -2,8 +2,8 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { saveProduct, saveSetting } from "@/app/admin/console-actions";
-import { ConsoleLoading } from "@/components/admin/ConsoleLoading";
-import { ConsoleShell } from "@/components/admin/ConsoleShell";
+import { AdminLoading } from "@/components/admin/AdminLoading";
+import { AdminShell } from "@/components/admin/AdminShell";
 import { ApiError, card, input, PageTitle } from "@/components/admin/console-ui";
 import { ActionForm } from "@/components/ui/ActionForm";
 import { requireLiveAdmin } from "@/lib/server/admin-console";
@@ -21,7 +21,7 @@ const settingHelp: Record<string, string> = {
 
 /** Platform configuration and catalogue prices (D-147). The API validates every value and audits each change. */
 export default function AdminSettingsPage() {
-  return <Suspense fallback={<ConsoleLoading current="/admin/settings" label="Loading settings" />}><Settings /></Suspense>;
+  return <Suspense fallback={<AdminLoading current="/admin/settings" label="Loading settings" />}><Settings /></Suspense>;
 }
 
 async function Settings() {
@@ -32,7 +32,7 @@ async function Settings() {
     commerceCall<{ products: AdminProduct[] }>("/admin/products"),
   ]);
   return (
-    <ConsoleShell current="/admin/settings" adminName={admin.name}>
+    <AdminShell current="/admin/settings" adminName={admin.name}>
       <PageTitle note="Changes apply to new orders immediately and are recorded in the audit log.">Settings</PageTitle>
       {settings.ok && <p data-payment-gateway={settings.data.payments} className={`${card} mb-5 text-sm`}>Card payments: <strong>{settings.data.payments === "paystack" ? "Paystack" : settings.data.payments === "test" ? "Test gateway (no real money)" : settings.data.payments}</strong>. Gateway keys are server environment settings and cannot be changed here.</p>}
       <section aria-labelledby="products-heading" className="mb-6">
@@ -68,6 +68,6 @@ async function Settings() {
           </ul>
         )}
       </section>
-    </ConsoleShell>
+    </AdminShell>
   );
 }

@@ -2,8 +2,8 @@ import { Suspense } from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { ConsoleLoading } from "@/components/admin/ConsoleLoading";
-import { ConsoleShell } from "@/components/admin/ConsoleShell";
+import { AdminLoading } from "@/components/admin/AdminLoading";
+import { AdminShell } from "@/components/admin/AdminShell";
 import { ApiError, card, money, OrderLink, PageTitle, when } from "@/components/admin/console-ui";
 import { requireLiveAdmin } from "@/lib/server/admin-console";
 import { commerceCall, type AdminPayment, type Paged } from "@/lib/server/commerce-api";
@@ -15,7 +15,7 @@ const providerFilters = ["", "paystack", "bank_transfer", "test"];
 
 /** Every payment attempt; bank transfers waiting for a person are confirmed on the order page (D-147). */
 export default function AdminPaymentsPage({ searchParams }: Props) {
-  return <Suspense fallback={<ConsoleLoading current="/admin/payments" label="Loading payments" />}><Payments searchParams={searchParams} /></Suspense>;
+  return <Suspense fallback={<AdminLoading current="/admin/payments" label="Loading payments" />}><Payments searchParams={searchParams} /></Suspense>;
 }
 
 async function Payments({ searchParams }: Props) {
@@ -33,7 +33,7 @@ async function Payments({ searchParams }: Props) {
     return <Link key={key + value} href={`/admin/payments?${next}`} aria-current={active ? "page" : undefined} className="rounded-full border border-line-card px-3 py-2 aria-[current=page]:bg-forest-850 aria-[current=page]:text-on-dark">{label}</Link>;
   };
   return (
-    <ConsoleShell current="/admin/payments" adminName={admin.name}>
+    <AdminShell current="/admin/payments" adminName={admin.name}>
       <PageTitle note="Card payments are verified with Paystack by the API; bank transfers need a person to match the bank statement.">Payments</PageTitle>
       <nav aria-label="Filter payments" className="mb-4 flex flex-wrap gap-2 text-sm">
         {statusFilters.map((s) => filter("status", s, s || "All statuses"))}
@@ -59,6 +59,6 @@ async function Payments({ searchParams }: Props) {
           </table>
         </div>
       )}
-    </ConsoleShell>
+    </AdminShell>
   );
 }

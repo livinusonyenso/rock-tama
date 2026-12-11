@@ -4,8 +4,8 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { lookupPurchase } from "@/app/admin/console-actions";
-import { ConsoleLoading } from "@/components/admin/ConsoleLoading";
-import { ConsoleShell } from "@/components/admin/ConsoleShell";
+import { AdminLoading } from "@/components/admin/AdminLoading";
+import { AdminShell } from "@/components/admin/AdminShell";
 import { ApiError, card, input, money, OrderLink, PageTitle, when } from "@/components/admin/console-ui";
 import { requireLiveAdmin } from "@/lib/server/admin-console";
 import { commerceCall, type AdminOrder, type AdminOrderRow, type Paged } from "@/lib/server/commerce-api";
@@ -17,7 +17,7 @@ const statuses: [string, string][] = [["", "All"], ["received", "Awaiting paymen
 
 /** All orders with filters, and the purchase lookup by any ID (D-147). */
 export default function AdminOrdersPage({ searchParams }: Props) {
-  return <Suspense fallback={<ConsoleLoading current="/admin/orders" label="Loading orders" />}><Orders searchParams={searchParams} /></Suspense>;
+  return <Suspense fallback={<AdminLoading current="/admin/orders" label="Loading orders" />}><Orders searchParams={searchParams} /></Suspense>;
 }
 
 async function Orders({ searchParams }: Props) {
@@ -43,7 +43,7 @@ async function Orders({ searchParams }: Props) {
   const href = (changes: Record<string, string>) => `/admin/orders?${new URLSearchParams({ ...(status && { status }), ...(review && { review }), ...changes })}`;
 
   return (
-    <ConsoleShell current="/admin/orders" adminName={admin.name}>
+    <AdminShell current="/admin/orders" adminName={admin.name}>
       <PageTitle note={q ? `Search results for “${q}”` : `${total} orders`}>Orders</PageTitle>
       <form action={lookupPurchase} role="search" aria-label="Find a purchase" className={`${card} mb-4 flex flex-wrap items-end gap-3`}>
         <label className="grid min-w-60 flex-1 gap-1 text-sm font-semibold">Order, receipt or payment number, customer email, phone or ID
@@ -83,6 +83,6 @@ async function Orders({ searchParams }: Props) {
           {current < pages && <Link href={href({ page: String(current + 1) })} className="min-h-11 content-center underline">Next</Link>}
         </nav>
       )}
-    </ConsoleShell>
+    </AdminShell>
   );
 }

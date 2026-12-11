@@ -3,21 +3,22 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { setUserStatus } from "@/app/admin/console-actions";
-import { ConsoleLoading } from "@/components/admin/ConsoleLoading";
-import { ConsoleShell } from "@/components/admin/ConsoleShell";
+import { AdminLoading } from "@/components/admin/AdminLoading";
+import { AdminShell } from "@/components/admin/AdminShell";
 import { ApiError, card, input, PageTitle, when } from "@/components/admin/console-ui";
 import { ActionForm } from "@/components/ui/ActionForm";
 import { requireLiveAdmin } from "@/lib/server/admin-console";
 import { commerceCall, type AdminUser, type Paged } from "@/lib/server/commerce-api";
 
-export const metadata: Metadata = { title: "Accounts · Admin", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Users · Admin", robots: { index: false, follow: false } };
 type Props = { searchParams: Promise<{ role?: string; status?: string; q?: string }> };
 const roles = ["", "customer", "distributor", "driver", "admin"];
 const statuses = ["", "pending", "approved", "suspended", "rejected"];
+const roleLabels: Record<string, string> = { customer: "Customers", distributor: "Wholesalers", driver: "Drivers", admin: "Admins" };
 
-/** Accounts by role and status; approve distributors and drivers, suspend or reject with a reason (D-147). */
+/** Users by role (customers, wholesalers, drivers, admins) and status; approve distributors and drivers, suspend or reject with a reason (D-147). */
 export default function AdminUsersPage({ searchParams }: Props) {
-  return <Suspense fallback={<ConsoleLoading current="/admin/users" label="Loading accounts" />}><Users searchParams={searchParams} /></Suspense>;
+  return <Suspense fallback={<AdminLoading current="/admin/users" label="Loading users" />}><Users searchParams={searchParams} /></Suspense>;
 }
 
 async function Users({ searchParams }: Props) {
@@ -33,11 +34,11 @@ async function Users({ searchParams }: Props) {
     const next = new URLSearchParams({ ...(role && { role }), ...(status && { status }), ...(q && { q }), [key]: value });
     if (!value) next.delete(key);
     const active = (key === "role" ? role : status) === value;
-    return <Link key={key + value} href={`/admin/users?${next}`} aria-current={active ? "page" : undefined} className="rounded-full border border-line-card px-3 py-2 capitalize aria-[current=page]:bg-forest-850 aria-[current=page]:text-on-dark">{value || `All ${key === "role" ? "roles" : "statuses"}`}</Link>;
+    return <Link key={key + value} href={`/admin/users?${next}`} aria-current={active ? "page" : undefined} className="rounded-full border border-line-card px-3 py-2 capitalize aria-[current=page]:bg-forest-850 aria-[current=page]:text-on-dark">{key === "role" && value ? roleLabels[value] : value || `All ${key === "role" ? "users" : "statuses"}`}</Link>;
   };
   return (
-    <ConsoleShell current="/admin/users" adminName={admin.name}>
-      <PageTitle note="Approval lets distributors receive orders and drivers receive deliveries. Admins are created only by an operator script.">Accounts</PageTitle>
+    <AdminShell current={role && roles.includes(role) ? `/admin/users?role=${role}` : "/admin/users"} adminName={admin.name}>
+      <PageTitle note="Approval lets distributors receive orders and drivers receive deliveries. Admins are created only by an operator script.">{role ? roleLabels[role] ?? "Users" : "Users"}</PageTitle>
       <form className={`${card} mb-3 flex flex-wrap items-end gap-3`} role="search" aria-label="Find an account">
         {role && <input type="hidden" name="role" value={role} />}{status && <input type="hidden" name="status" value={status} />}
         <label className="grid min-w-60 flex-1 gap-1 text-sm font-semibold">Name, email, company, phone or account ID<input name="q" defaultValue={q} maxLength={80} className={input} /></label>
@@ -49,7 +50,7 @@ async function Users({ searchParams }: Props) {
           {result.data.items.map((u) => (
             <li key={u.id} data-user={u.email} data-user-status={u.status} className={`${card} grid gap-3 lg:grid-cols-[1fr_auto]`}>
               <div className="text-sm">
-                <p className="font-semibold">{u.name}{u.company ? ` · ${u.company}` : ""} <span className="ml-1 rounded-full bg-cream-200 px-2 py-0.5 text-xs capitalize">{u.role}</span> <span className={`ml-1 rounded-full px-2 py-0.5 text-xs ${u.status === "approved" ? "bg-forest-850 text-on-dark" : u.status === "pending" ? "bg-gold-500/30" : "bg-error/15 text-error"}`}>{u.status}</span></p>
+                <p className="font-semibold">{u.name}{u.company ? ` · ${u.company}` : ""} <span className="ml-1 rounded-full bg-cream-200 px-2 py-0.5 text-xs capitalize">{u.role === "distributor" ? "wholesaler" : u.role}</span> <span className={`ml-1 rounded-full px-2 py-0.5 text-xs ${u.status === "approved" ? "bg-forest-850 text-on-dark" : u.status === "pending" ? "bg-gold-500/30" : "bg-error/15 text-error"}`}>{u.status}</span></p>
                 <p className="break-all text-ink-700">{u.email}{u.phone ? ` · ${u.phone}` : ""}{u.location ? ` · ${u.location}` : ""}</p>
                 <p className="text-xs text-ink-500">Joined {when(u.createdAt)} · <span className="font-mono">{u.id}</span></p>
               </div>
@@ -63,6 +64,6 @@ async function Users({ searchParams }: Props) {
           ))}
         </ul>
       )}
-    </ConsoleShell>
+    </AdminShell>
   );
 }
