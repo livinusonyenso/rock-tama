@@ -317,8 +317,26 @@ test("commerce: checkout, payment, receipts, stock, matching, delivery, tenancy 
     assert.equal(order.status, "received");
     assert.equal(order.needsReview, true);
     const retry = await api(`/orders/${number}/payments`, { method: "POST", as: customer, body: { method: "bank_transfer" } });
+    const before = (await api("/admin/dashboard", { as: admin })).body;
     const exact = await api(`/admin/payments/${retry.body.payment.reference}/verify-transfer`, { method: "POST", as: admin, body: { amountKobo: order.totalKobo, bankReference: "BANK-2" } });
     assert.equal(exact.body.payment.status, "paid");
+
+    // D-148 dashboard: only verified, non-test money counts, and this one transfer moves every figure by exactly its order.
+    for (const who of [customer, distributor, driver]) assert.equal((await api("/admin/dashboard", { as: who })).status, 403);
+    assert.equal((await api("/admin/dashboard?days=3", { as: admin })).status, 400);
+    const after = (await api("/admin/dashboard", { as: admin })).body;
+    assert.equal(after.days, 30);
+    assert.equal(after.daily.length, 30);
+    assert.equal(Number(after.sales.kobo) - Number(before.sales.kobo), Number(order.totalKobo));
+    assert.equal(Number(after.orders.count) - Number(before.orders.count), 1);
+    const today = (d) => Number(d.daily.at(-1).salesKobo);
+    assert.equal(today(after) - today(before), Number(order.totalKobo));
+    const channel = (d) => Number(d.channels.find((c) => c.channel === "customer")?.orders ?? 0);
+    assert.equal(channel(after) - channel(before), 1);
+    const top = (d) => Number(d.topProducts.find((p) => p.productId === "750-single")?.units ?? 0);
+    assert.equal(top(after) - top(before), 2);
+    assert.ok(after.recentOrders.some((o) => o.orderNumber === number));
+    assert.ok(Number(after.customers.total) >= 1);
   });
 
   await t.test("unpaid reservations expire and release stock", async () => {

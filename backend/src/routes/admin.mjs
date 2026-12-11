@@ -198,6 +198,82 @@ export function adminRouter({ db, guards, context }) {
     response.json({ payment: await applyVerification(db, { reference, actor: actor(response), secret: context.secret, result: { status: "failed", reason } }) });
   }));
 
+  // ── Dashboard ───────────────────────────────────────────────────────────────────────────
+  // Figures for the admin dashboard (D-148). Sales and orders count only verified, non-test payments on orders
+  // that were not cancelled, by verification day (UTC), the same rule as the finance summary. The previous period
+  // is the same number of days immediately before, for the "vs previous" change.
+  router.get("/dashboard", route(async (request, response) => {
+    const days = request.query.days === undefined ? 30 : integer(Number(request.query.days), "days", { min: 7, max: 90 });
+    const paidOrders = `FROM commerce.orders AS o JOIN commerce.payments AS p ON p.order_id = o.id AND p.status = 'paid' AND p.provider <> 'test'
+      WHERE o.status <> 'cancelled'`;
+    const { rows: [totals] } = await db.query(
+      `SELECT coalesce(sum(o.total_kobo) FILTER (WHERE p.verified_at >= current_date - ($1::int - 1)), 0) AS sales,
+              coalesce(sum(o.total_kobo) FILTER (WHERE p.verified_at < current_date - ($1::int - 1)), 0) AS previous_sales,
+              count(*) FILTER (WHERE p.verified_at >= current_date - ($1::int - 1)) AS orders,
+              count(*) FILTER (WHERE p.verified_at < current_date - ($1::int - 1)) AS previous_orders
+       ${paidOrders} AND p.verified_at >= current_date - (2 * $1::int - 1)`,
+      [days],
+    );
+    const { rows: daily } = await db.query(
+      `SELECT to_char(d.day, 'YYYY-MM-DD') AS day, coalesce(sum(x.total_kobo), 0) AS sales, count(x.total_kobo) AS orders
+       FROM generate_series(current_date - ($1::int - 1), current_date, interval '1 day') AS d(day)
+       LEFT JOIN (SELECT o.total_kobo, p.verified_at::date AS day ${paidOrders}) AS x ON x.day = d.day::date
+       GROUP BY d.day ORDER BY d.day`,
+      [days],
+    );
+    // Who placed each paid order in the period: a guest, a signed-in customer, or a distributor (wholesale).
+    const { rows: channels } = await db.query(
+      `SELECT CASE WHEN u.role = 'distributor' THEN 'distributor' WHEN u.id IS NULL THEN 'guest' ELSE 'customer' END AS channel, count(*) AS orders
+       ${paidOrders.replace("WHERE", "LEFT JOIN auth.users AS u ON u.id = o.customer_id WHERE")} AND p.verified_at >= current_date - ($1::int - 1)
+       GROUP BY 1 ORDER BY 2 DESC`,
+      [days],
+    );
+    const { rows: [accounts] } = await db.query(
+      `SELECT count(*) FILTER (WHERE role = 'customer') AS customers,
+              count(*) FILTER (WHERE role = 'customer' AND created_at >= current_date - ($1::int - 1)) AS new_customers,
+              count(*) FILTER (WHERE role = 'customer' AND created_at < current_date - ($1::int - 1) AND created_at >= current_date - (2 * $1::int - 1)) AS previous_new_customers,
+              count(*) FILTER (WHERE role = 'distributor' AND status = 'pending') AS pending_distributors,
+              count(*) FILTER (WHERE role = 'driver' AND status = 'pending') AS pending_drivers
+       FROM auth.users`,
+      [days],
+    );
+    const { rows: [stock] } = await db.query(
+      "SELECT coalesce(sum(greatest(on_hand - reserved, 0)), 0) AS units FROM commerce.stock WHERE available",
+    );
+    const { rows: lowStock } = await db.query(
+      `SELECT d.business_name, pr.name, pr.detail, greatest(s.on_hand - s.reserved, 0) AS units, s.low_stock_threshold
+       FROM commerce.stock AS s JOIN commerce.distributors AS d ON d.user_id = s.distributor_id JOIN commerce.products AS pr ON pr.id = s.product_id
+       WHERE s.available AND s.on_hand - s.reserved <= s.low_stock_threshold
+       ORDER BY s.on_hand - s.reserved, d.business_name LIMIT 6`,
+    );
+    const { rows: topProducts } = await db.query(
+      `SELECT i.product_id, pr.name, pr.detail, pr.image_path, sum(i.quantity) AS units, sum(i.line_kobo) AS revenue
+       ${paidOrders.replace("FROM commerce.orders AS o", "FROM commerce.orders AS o JOIN commerce.order_items AS i ON i.order_id = o.id JOIN commerce.products AS pr ON pr.id = i.product_id")}
+         AND p.verified_at >= current_date - ($1::int - 1)
+       GROUP BY i.product_id, pr.name, pr.detail, pr.image_path ORDER BY revenue DESC LIMIT 5`,
+      [days],
+    );
+    const { rows: recent } = await db.query(`SELECT ${listColumns} FROM commerce.orders AS o ORDER BY o.created_at DESC LIMIT 6`);
+    const { rows: [attention] } = await db.query(
+      `SELECT (SELECT count(*) FROM commerce.orders WHERE needs_review) AS needs_review,
+              (SELECT count(*) FROM commerce.payments WHERE provider = 'bank_transfer' AND status = 'pending' AND transfer_submitted_at IS NOT NULL) AS transfers_to_check`,
+    );
+    response.json({
+      days,
+      sales: { kobo: totals.sales, previousKobo: totals.previous_sales },
+      orders: { count: totals.orders, previous: totals.previous_orders },
+      customers: { total: accounts.customers, new: accounts.new_customers, previousNew: accounts.previous_new_customers },
+      pending: { distributors: accounts.pending_distributors, drivers: accounts.pending_drivers },
+      inventory: { availableUnits: stock.units },
+      daily: daily.map((row) => ({ date: row.day, salesKobo: row.sales, orders: row.orders })),
+      channels: channels.map((row) => ({ channel: row.channel, orders: row.orders })),
+      lowStock: lowStock.map((row) => ({ businessName: row.business_name, productName: row.name, productDetail: row.detail, units: row.units, threshold: row.low_stock_threshold })),
+      topProducts: topProducts.map((row) => ({ productId: row.product_id, name: row.name, detail: row.detail, imagePath: row.image_path, units: row.units, revenueKobo: row.revenue })),
+      recentOrders: recent.map(listRow),
+      attention: { needsReview: attention.needs_review, transfersToCheck: attention.transfers_to_check },
+    });
+  }));
+
   // ── Finance ─────────────────────────────────────────────────────────────────────────────
   router.get("/finance/summary", route(async (request, response) => {
     const { from, to } = period(request.query);

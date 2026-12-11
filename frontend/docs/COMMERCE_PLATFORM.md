@@ -143,6 +143,7 @@ an allowed `Origin` (same CSRF rule as authentication). Lists take `?page=&pageS
 **Admin (`/admin`):** `GET /users` (`?role=&status=&q=`), `POST /users/:id/status`, `PUT /drivers/:id/owner`,
 `GET /lookup?q=` (order number, receipt number, payment reference, customer id, email or phone → full record with
 audit history), `GET /orders` (`?status=&distributorId=&customerId=&driverId=&paymentStatus=&needsReview=`),
+`GET /dashboard` (`?days=7–90`, default 30: verified sales and orders vs the previous period, daily series, orders by channel guest/customer/distributor, customers, pending approvals, available stock, low stock, top products, recent orders, items needing attention; D-148),
 `GET /orders/:number`, `POST /orders/:number/assign|rematch|cancel|resolve|reset-delivery-code`,
 `GET /payments`, `POST /payments/:reference/verify-transfer` (`{amountKobo, bankReference}`) and
 `/reject-transfer`, `GET /finance/summary?from=&to=` (with reconciliation checks), `GET /finance/report.csv`,
