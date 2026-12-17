@@ -46,8 +46,8 @@ const accounts = [
     hasVehicle: false,
   },
   // D-151: more demo drivers; vehicle profiles and availability come from seed-local-commerce.mjs.
-  ...regionalDemoDrivers.map(({ email, name, vehicleType, plate, serviceStates }, index) => ({
-    ...common, city: serviceStates[0], state: serviceStates[0], accountType: "driver", email, name, dateOfBirth: "1990-01-01", idType: "nin",
+  ...regionalDemoDrivers.map(({ email, name, phone = common.phone, vehicleType, plate, serviceStates }, index) => ({
+    ...common, phone, city: serviceStates[0], state: serviceStates[0], accountType: "driver", email, name, dateOfBirth: "1990-01-01", idType: "nin",
     idNumber: String(10000000010 + index), licenceExpiry: "", vehicleType, plateNumber: plate, operatingArea: serviceStates.join(", "), availability: "full_time",
   })),
   // D-150: one demo distributor per region; profiles and stock come from seed-local-commerce.mjs.
