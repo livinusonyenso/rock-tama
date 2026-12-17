@@ -1,7 +1,7 @@
 import type { IconName } from "@/types/content";
 
 /**
- * Admin navigation and copy (D-128 design, live data D-148). Every item is a real console page. `badge` names a
+ * Admin navigation and copy (D-128 design, live data D-148). Every item is a real page (My purchases is the shop's own history page, D-154). `badge` names a
  * live count the sidebar shows (items waiting for a person). `children` are filtered views of the parent page.
  */
 export type AdminBadge = "orders" | "users";
@@ -22,6 +22,8 @@ export const adminNav: readonly AdminNavItem[] = [
   },
   { label: "Finance", icon: "chart-column", href: "/admin/finance" },
   { label: "Settings", icon: "settings", href: "/admin/settings" },
+  // D-154: orders the admin bought while signed in (the shop's own order history page, outside the console).
+  { label: "My purchases", icon: "shopping-cart", href: "/orders" },
 ];
 
 export const adminCopy = {

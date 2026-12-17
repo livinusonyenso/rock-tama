@@ -67,7 +67,8 @@ export function storefrontRouter({ db, guards, context }) {
     response.status(result.replayed ? 200 : 201).json({ order: await orderView(db, order.id, "customer"), accessToken: result.accessToken });
   }));
 
-  router.get("/orders", requireSession, requireRole("customer"), route(async (request, response) => {
+  // Any signed-in account's own purchases (D-154): admins, drivers and distributors can buy too.
+  router.get("/orders", requireSession, requireRole("customer", "distributor", "driver", "admin"), route(async (request, response) => {
     const page = pagination(request.query);
     const { rows } = await db.query(
       `SELECT ${listColumns}, count(*) OVER () AS total FROM commerce.orders AS o WHERE o.customer_id = $1 ORDER BY o.created_at DESC LIMIT $2 OFFSET $3`,

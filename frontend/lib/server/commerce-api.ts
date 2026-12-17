@@ -49,7 +49,8 @@ export type CustomerOrder = {
   payment: PaymentRecord | null;
   payments: PaymentRecord[];
   receiptNumber: string | null;
-  driver: { name: string; vehicleType: string | null; phone: string | null } | null;
+  /** `outside`: arranged by phone by an admin, no platform account (D-154). */
+  driver: { name: string; vehicleType: string | null; phone: string | null; outside?: boolean } | null;
   deliveryCode: string | null;
   timeline: { from: OrderStatus | null; to: OrderStatus; by: string; note: string | null; at: string }[];
   cancelReason: string | null;
@@ -355,6 +356,7 @@ export type DriverOption = {
   online: boolean; managedBy: "platform" | "distributor";
   /** Matching would pick them. */ eligible: boolean;
   /** An admin may assign them: eligible, or only offline (contact them first). */ assignable: boolean;
+  /** An admin may still assign them with a note, waiving every rule but the delivery limit (D-154). */ overridable: boolean;
   problem: DriverProblem | null; score: number | null; distanceKm: number | null; etaMinutes: number | null;
 };
 export type DriverOptions = { order: { orderNumber: string; status: OrderStatus; loadUnits: number; deliveryState: string; canAssign: boolean }; drivers: DriverOption[] };

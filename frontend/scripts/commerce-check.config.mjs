@@ -249,6 +249,18 @@ function adminJourneys(placeOrder) {
       expect: [{ name: "lookup by order number opens that order with payments and audit trail", js: "!!document.querySelector('#payments-heading') && !!document.querySelector('#audit-heading') && !!document.querySelector('[data-admin-total]')" }],
     },
     {
+      // D-154, read-only: opens an order waiting for a driver and checks the override and outside-driver forms
+      // without submitting them (local waiting orders are real test data).
+      ...base, name: "commerce-admin-no-driver-options",
+      actions: [{ clearCookies: true }, ...login, { navigate: "/admin/orders?status=awaiting_driver" }, { waitFor: "!!document.querySelector('[data-order-row]')" },
+        { evaluate: "location.href='/admin/orders/'+document.querySelector('[data-order-row]').dataset.orderRow;true" }, { waitFor: "!!document.querySelector('[data-driver-picker]')" },
+        { evaluate: "document.querySelector('[data-driver-picker] details:not([data-outside-driver])')?.setAttribute('open','');document.querySelector('[data-override]')?.setAttribute('open','');document.querySelector('[data-outside-driver]').setAttribute('open','');true" }],
+      expect: [
+        { name: "drivers blocked only by waivable rules offer 'Assign anyway' with a required note; busy drivers never do", js: "(()=>{const o=[...document.querySelectorAll('[data-override]')];return o.every(d=>d.querySelector('input[name=override][value=yes]') && d.querySelector('input[name=note][required]')) && [...document.querySelectorAll('[data-driver-state=unable]')].filter(r=>/Busy/.test(r.textContent)).every(r=>!r.querySelector('[data-override]'))})()" },
+        { name: "an outside driver can be recorded: name, phone and note, all required", js: "['name','phone','note'].every(n=>!!document.querySelector(`[data-outside-driver] input[name=${n}][required]`))" },
+      ],
+    },
+    {
       // Needs a local delivered order (a driver finishes a delivery with the customer's code).
       ...base, name: "commerce-admin-delivered-tracker",
       actions: [{ clearCookies: true }, ...login, { navigate: "/admin/orders?status=delivered" }, { waitFor: "!!document.querySelector('[data-order-row]')" },

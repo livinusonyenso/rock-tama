@@ -1,6 +1,6 @@
 import express from "express";
 import { HttpError, json, notFound, paged, pagination, route } from "../http.mjs";
-import { boolean, date, integer, object, onlyKeys, oneOf, text, uuid } from "../validate.mjs";
+import { boolean, date, integer, object, onlyKeys, oneOf, phone, text, uuid } from "../validate.mjs";
 import { audit } from "../commerce/audit.mjs";
 import { withTransaction } from "../commerce/db.mjs";
 import { ORDER_NUMBER, PAYMENT_REFERENCE } from "../commerce/ids.mjs";
@@ -9,7 +9,9 @@ import { NOTIFICATION_CHANNELS } from "../commerce/notify.mjs";
 import { applyVerification } from "../commerce/payments.mjs";
 import { SETTING_KEYS, getSettings, updateSetting } from "../commerce/settings.mjs";
 import { DRIVER_ACTIVE_STATUSES, ORDER_STATUSES, STATUS_LABELS, driverAvailability } from "../commerce/status.mjs";
-import { assignManually, driverOptions, resetDeliveryCode, tryMatch } from "../logistics/allocation.mjs";
+import {
+  advanceOutsideDelivery, assignManually, assignOutsideDriver, completeOutsideDelivery, driverOptions, releaseOutsideDriver, resetDeliveryCode, tryMatch,
+} from "../logistics/allocation.mjs";
 import { actorOf } from "./guards.mjs";
 
 const ROLES = ["customer", "driver", "distributor", "admin"];
@@ -160,8 +162,44 @@ export function adminRouter({ db, guards, context }) {
   }));
 
   router.post("/orders/:number/assign", ...json(), route(async (request, response) => {
-    const driverId = uuid(onlyKeys(object(request.body), ["driverId"]).driverId, "driverId");
-    response.json({ assignment: await assignManually(db, { actor: actor(response), orderNumber: request.params.number, driverId }) });
+    const body = onlyKeys(object(request.body), ["driverId", "override", "note"]);
+    const driverId = uuid(body.driverId, "driverId");
+    // D-154: override waives every rule but the delivery limit and needs a note for the audit trail.
+    const override = body.override === true;
+    const note = text(body.note, "note", { min: 3, max: 300, optional: !override }) ?? null;
+    response.json({ assignment: await assignManually(db, { actor: actor(response), orderNumber: request.params.number, driverId, override, note }) });
+  }));
+
+  // D-154: a driver arranged by phone who has no account. The admin records each step for them.
+  router.post("/orders/:number/outside-driver", ...json(), route(async (request, response) => {
+    if (!ORDER_NUMBER.test(request.params.number)) throw notFound("Order");
+    const body = onlyKeys(object(request.body), ["name", "phone", "note"]);
+    const name = text(body.name, "name", { min: 2, max: 100 });
+    const driverPhone = phone(body.phone, "phone");
+    const note = text(body.note, "note", { min: 3, max: 300 });
+    await assignOutsideDriver(db, { actor: actor(response), orderNumber: request.params.number, name, phone: driverPhone, note });
+    response.json({ order: await orderView(db, await orderId(request.params.number), "admin") });
+  }));
+
+  router.post("/orders/:number/outside-driver/release", ...json(), route(async (request, response) => {
+    if (!ORDER_NUMBER.test(request.params.number)) throw notFound("Order");
+    const note = text(onlyKeys(object(request.body), ["note"]).note, "note", { min: 3, max: 300 });
+    await releaseOutsideDriver(db, { actor: actor(response), orderNumber: request.params.number, note });
+    response.json({ order: await orderView(db, await orderId(request.params.number), "admin") });
+  }));
+
+  router.post("/orders/:number/outside-driver/progress", ...json(), route(async (request, response) => {
+    if (!ORDER_NUMBER.test(request.params.number)) throw notFound("Order");
+    const to = oneOf(onlyKeys(object(request.body), ["to"]).to, "to", ["picking_up", "out_for_delivery"]);
+    await advanceOutsideDelivery(db, actor(response), request.params.number, to);
+    response.json({ order: await orderView(db, await orderId(request.params.number), "admin") });
+  }));
+
+  router.post("/orders/:number/outside-driver/deliver", ...json(), route(async (request, response) => {
+    if (!ORDER_NUMBER.test(request.params.number)) throw notFound("Order");
+    const otp = text(onlyKeys(object(request.body), ["otp"]).otp, "otp", { pattern: /^[0-9]{6}$/ });
+    await completeOutsideDelivery(db, actor(response), request.params.number, otp);
+    response.json({ order: await orderView(db, await orderId(request.params.number), "admin") });
   }));
 
   router.post("/orders/:number/rematch", route(async (request, response) => {
@@ -426,8 +464,8 @@ export function adminRouter({ db, guards, context }) {
        JOIN commerce.orders AS o ON o.id = dl.order_id WHERE o.status = 'awaiting_driver' ORDER BY o.created_at`,
     );
     const { rows: active } = await db.query(
-      `SELECT o.order_number, o.status, o.delivery_city, u.name AS driver_name, dl.assigned_at FROM commerce.deliveries AS dl
-       JOIN commerce.orders AS o ON o.id = dl.order_id JOIN auth.users AS u ON u.id = dl.driver_id WHERE o.status = ANY($1::text[]) ORDER BY dl.assigned_at`,
+      `SELECT o.order_number, o.status, o.delivery_city, coalesce(u.name, dl.outside_driver_name || ' (outside)') AS driver_name, dl.assigned_at FROM commerce.deliveries AS dl
+       JOIN commerce.orders AS o ON o.id = dl.order_id LEFT JOIN auth.users AS u ON u.id = dl.driver_id WHERE o.status = ANY($1::text[]) ORDER BY dl.assigned_at`,
       [DRIVER_ACTIVE_STATUSES],
     );
     response.json({

@@ -34,6 +34,8 @@ async function AccountLayout({ children }: { children: ReactNode }) {
     { href: routes.accountDashboardStock.path, label: "Stock", icon: "boxes" },
   );
   if (distributorTools) links.push({ href: routes.accountDashboardBusiness.path, label: "Business profile", icon: "building" });
+  // D-154: what this account bought itself (the Orders page above is orders to supply).
+  if (distributorTools) links.push({ href: routes.orders.path, label: "My purchases", icon: "shopping-cart" });
   links.push(
     { href: routes.accountDashboardProfile.path, label: "My profile", icon: "user" },
     { href: routes.accountDashboardSupport.path, label: "Help & support", icon: "message-circle" },

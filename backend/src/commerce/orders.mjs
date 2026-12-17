@@ -278,7 +278,9 @@ export async function orderView(db, orderId, audience) {
     distributor: { id: order.distributor_id, businessName: order.business_name, pickupAddress: order.pickup_address, pickupState: order.pickup_state, pickupLat: order.pickup_lat, pickupLng: order.pickup_lng },
     payment: payments.rows.find((row) => row.status === "paid") ?? payments.rows.at(-1) ?? null,
     receiptNumber: receipt.rows[0]?.receipt_number ?? null,
-    driver: d?.driver_id ? { id: d.driver_id, name: d.driver_name, vehicleType: d.vehicle_type, phone: driverActive ? d.driver_phone : null } : null,
+    driver: d?.driver_id ? { id: d.driver_id, name: d.driver_name, vehicleType: d.vehicle_type, phone: driverActive ? d.driver_phone : null, outside: false }
+      // D-154: an outside driver arranged by an admin; shown the same way, with no account behind it.
+      : d?.outside_driver_name ? { id: null, name: d.outside_driver_name, vehicleType: null, phone: driverActive ? d.outside_driver_phone : null, outside: true } : null,
     timeline: events.rows.map((row) => ({ from: row.from_status, to: row.to_status, by: row.actor_role, note: row.note, at: row.created_at })),
     cancelReason: order.cancel_reason,
   };

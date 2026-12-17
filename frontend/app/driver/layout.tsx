@@ -14,6 +14,7 @@ export const metadata: Metadata = { title: "Driver portal", robots: { index: fal
 const links: DashboardLink[] = [
   { href: routes.driverDashboard.path, label: "Overview", icon: "layers" },
   { href: routes.driverDeliveries.path, label: "My deliveries", icon: "truck" },
+  { href: routes.orders.path, label: "My purchases", icon: "shopping-cart" }, // D-154: orders this driver bought
   { href: routes.driverProfile.path, label: "My profile", icon: "user" },
   { href: routes.driverSupport.path, label: "Help & support", icon: "message-circle" },
 ];

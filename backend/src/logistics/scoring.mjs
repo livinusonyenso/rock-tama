@@ -41,11 +41,13 @@ const sameState = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 /**
  * Why a driver cannot take this order, or null when they can (D-151). Codes: offline, busy, capacity, vehicle,
  * service_area, too_far. `allowOffline` is for an admin assigning by hand after contacting the driver: every
- * other rule still applies, measured from the driver's last known location.
+ * other rule still applies, measured from the driver's last known location. `override` (D-154, admin only, with a
+ * note) waives every rule except the delivery limit: a busy driver is never given another order.
  */
-export function driverProblem(driver, order, config, { allowOffline = false } = {}) {
-  if (!driver.online && !allowOffline) return { code: "offline" };
+export function driverProblem(driver, order, config, { allowOffline = false, override = false } = {}) {
+  if (!driver.online && !allowOffline && !override) return { code: "offline" };
   if (Number(driver.activeOrders) >= driver.maxActiveOrders) return { code: "busy", activeOrders: Number(driver.activeOrders), maxActiveOrders: driver.maxActiveOrders };
+  if (override) return null;
   if (driver.capacityUnits < order.loadUnits) return { code: "capacity", capacityUnits: driver.capacityUnits, loadUnits: order.loadUnits };
   if (vehicleFit(driver.vehicleType, order.loadUnits) === 0) return { code: "vehicle", vehicleType: driver.vehicleType ?? null, loadUnits: order.loadUnits };
   if (driver.serviceStates.length > 0 && !driver.serviceStates.some((entry) => sameState(entry, order.deliveryState))) {

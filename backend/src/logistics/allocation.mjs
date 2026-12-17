@@ -61,18 +61,18 @@ async function lockOrderForMatching(tx, orderId) {
  * Assigns `driverId` after re-checking eligibility under the driver's row lock. Concurrent assignments of the
  * same driver serialise on that lock, so a driver can never exceed max_active_orders.
  */
-async function assign(tx, order, driverId, actor, { manual, allowOffline = false }) {
+async function assign(tx, order, driverId, actor, { manual, allowOffline = false, override = false }) {
   await tx.query("SELECT 1 FROM commerce.drivers WHERE user_id = $1 FOR UPDATE", [driverId]);
   const settings = await getSettings(tx, ["matching"]);
   const [driver] = await candidates(tx, order.distributor_id, driverId);
-  const scored = driver && scoreDriver(driver, matchInput(order), settings.matching, { allowOffline });
+  const scored = driver && scoreDriver(driver, matchInput(order), settings.matching, { allowOffline, override });
   if (!scored) return null;
   await tx.query(
     `UPDATE commerce.deliveries SET driver_id = $2, assigned_at = statement_timestamp(), assigned_by = $3, match_score = $4
      WHERE order_id = $1 AND driver_id IS NULL`,
     [order.id, driverId, manual ? actor.id : null, scored.score],
   );
-  await transitionOrder(tx, order, "driver_assigned", actor, manual ? "manual assignment" : `matched (score ${scored.score})`);
+  await transitionOrder(tx, order, "driver_assigned", actor, override ? "manual assignment (override)" : manual ? "manual assignment" : `matched (score ${scored.score})`);
   await notify(tx, {
     key: `delivery.assigned:${order.id}:${driverId}:${Date.now()}`,
     recipient: { userId: driverId },
@@ -128,9 +128,11 @@ export async function matchDueOrders(db, limit = 25) {
 
 /**
  * Manual assignment by an admin (any eligible driver) or by the order's distributor (only their own drivers).
- * The driver must still be eligible: online, under their limit, suitable vehicle and capacity.
+ * The driver must still be eligible: online, under their limit, suitable vehicle and capacity. An admin may
+ * override (D-154) with a note: every rule except the delivery limit is waived, and the audit records why.
  */
-export async function assignManually(db, { actor, orderNumber, driverId, distributorId = null }) {
+export async function assignManually(db, { actor, orderNumber, driverId, distributorId = null, override = false, note = null }) {
+  if (override && (actor.role !== "admin" || !note)) throw new HttpError(403, "override_forbidden", "Only an admin can override, with a note.");
   return withTransaction(db, async (tx) => {
     const base = await lockOrder(tx, "number", orderNumber);
     if (distributorId && base.distributor_id !== distributorId) throw new HttpError(404, "not_found", "Order not found.");
@@ -143,9 +145,16 @@ export async function assignManually(db, { actor, orderNumber, driverId, distrib
     // D-151: an admin may assign an offline driver they have contacted; distributors assign online drivers only.
     const allowOffline = actor.role === "admin";
     const [driver] = await candidates(tx, order.distributor_id, driverId);
-    const scored = await assign(tx, order, driverId, actor, { manual: true, allowOffline });
-    if (!scored) throw new HttpError(409, "driver_unavailable", allowOffline ? "That driver is busy or unsuitable for this order." : "That driver is offline, busy, or unsuitable for this order.");
-    await audit(tx, actor, "delivery.assign", "order", order.order_number, { driverId, score: scored.score, offline: driver ? !driver.online : null });
+    const { matching } = await getSettings(tx, ["matching"]);
+    const waived = override && driver ? driverProblem(driver, matchInput(order), matching, { allowOffline: true }) : null;
+    const scored = await assign(tx, order, driverId, actor, { manual: true, allowOffline, override });
+    if (!scored) {
+      if (override) throw new HttpError(409, "driver_busy", "That driver is already on their maximum number of deliveries.");
+      throw new HttpError(409, "driver_unavailable", allowOffline ? "That driver is busy or unsuitable for this order." : "That driver is offline, busy, or unsuitable for this order.");
+    }
+    await audit(tx, actor, "delivery.assign", "order", order.order_number, {
+      driverId, score: scored.score, offline: driver ? !driver.online : null, ...(override ? { override: true, waived: waived?.code ?? null, note } : {}),
+    });
     return scored;
   });
 }
@@ -169,11 +178,13 @@ export async function driverOptions(db, orderNumber) {
     const problem = driverProblem(driver, input, matching);
     const scored = scoreDriver(driver, input, matching, { allowOffline: true });
     const assignable = Boolean(scored);
+    // D-154: an admin may still override any rule but the delivery limit, with a note.
+    const overridable = !assignable && !driverProblem(driver, input, matching, { override: true });
     return {
       id: driver.userId, name: driver.name, phone: driver.phone, vehicleType: driver.vehicleType, capacityUnits: driver.capacityUnits,
       activeOrders: Number(driver.activeOrders), maxActiveOrders: driver.maxActiveOrders, online: driver.online,
       managedBy: driver.distributorId ? "distributor" : "platform",
-      eligible: !problem, assignable, problem: problem ?? null,
+      eligible: !problem, assignable, overridable, problem: problem ?? null,
       score: scored?.score ?? null, distanceKm: scored?.distanceKm ?? null, etaMinutes: scored?.etaMinutes ?? null,
     };
   });
@@ -257,4 +268,81 @@ export async function resetDeliveryCode(db, actor, orderNumber) {
       payload: { orderNumber },
     });
   });
+}
+
+// ── Outside drivers (D-154) ───────────────────────────────────────────────────────────────
+// When no listed driver can take an order, an admin may arrange one by phone and record their name and phone.
+// The admin then moves the delivery on for them; completion still needs the customer's delivery code, which the
+// outside driver reads back to the admin. Every step is audited.
+
+async function lockOutsideOrder(tx, orderNumber) {
+  const order = await lockOrder(tx, "number", orderNumber);
+  const { rows: [delivery] } = await tx.query("SELECT * FROM commerce.deliveries WHERE order_id = $1 FOR UPDATE", [order.id]);
+  if (!delivery?.outside_driver_name) throw new HttpError(409, "not_outside_driver", "This delivery is not with an outside driver.");
+  return { order, delivery };
+}
+
+export async function assignOutsideDriver(db, { actor, orderNumber, name, phone, note }) {
+  return withTransaction(db, async (tx) => {
+    const base = await lockOrder(tx, "number", orderNumber);
+    const order = await lockOrderForMatching(tx, base.id);
+    const { rows: [delivery] } = await tx.query("SELECT outside_driver_name FROM commerce.deliveries WHERE order_id = $1", [base.id]);
+    if (!order || order.status !== "awaiting_driver" || order.driver_id || delivery?.outside_driver_name) {
+      throw new HttpError(409, "not_awaiting_driver", "This order is not waiting for a driver.");
+    }
+    await tx.query(
+      `UPDATE commerce.deliveries SET outside_driver_name = $2, outside_driver_phone = $3, assigned_at = statement_timestamp(), assigned_by = $4, match_score = NULL
+       WHERE order_id = $1`,
+      [order.id, name, phone, actor.id],
+    );
+    await transitionOrder(tx, order, "driver_assigned", actor, "outside driver arranged by admin");
+    await audit(tx, actor, "delivery.assign_outside", "order", order.order_number, { name, phone, note });
+    await notifyCustomerStatus(tx, order);
+  });
+}
+
+/** Before pickup only: the outside driver fell through, so the order goes back to waiting for a driver. */
+export async function releaseOutsideDriver(db, { actor, orderNumber, note }) {
+  return withTransaction(db, async (tx) => {
+    const { order, delivery } = await lockOutsideOrder(tx, orderNumber);
+    await transitionOrder(tx, order, "awaiting_driver", actor, "outside driver released");
+    await tx.query(
+      `UPDATE commerce.deliveries SET outside_driver_name = NULL, outside_driver_phone = NULL, assigned_at = NULL, assigned_by = NULL,
+       next_match_at = statement_timestamp() WHERE order_id = $1`,
+      [order.id],
+    );
+    await audit(tx, actor, "delivery.release_outside", "order", order.order_number, { name: delivery.outside_driver_name, note });
+  });
+}
+
+/** Picked up, then on the way: the admin records what the outside driver reports. */
+export async function advanceOutsideDelivery(db, actor, orderNumber, to) {
+  return withTransaction(db, async (tx) => {
+    const { order } = await lockOutsideOrder(tx, orderNumber);
+    await transitionOrder(tx, order, to, actor, "reported by the outside driver");
+    await tx.query(`UPDATE commerce.deliveries SET ${stampColumn[to]} = statement_timestamp() WHERE order_id = $1`, [order.id]);
+    await audit(tx, actor, "delivery.outside_progress", "order", order.order_number, { to });
+    await notifyCustomerStatus(tx, order);
+  });
+}
+
+/** Delivered only with the customer's code, read back by the outside driver; the same five-attempt lock applies. */
+export async function completeOutsideDelivery(db, actor, orderNumber, otp) {
+  const outcome = await withTransaction(db, async (tx) => {
+    const { order, delivery } = await lockOutsideOrder(tx, orderNumber);
+    if (order.status !== "out_for_delivery") throw new HttpError(409, "invalid_transition", "Mark the delivery as on its way before completing it.");
+    if (delivery.otp_failures >= MAX_OTP_FAILURES) throw new HttpError(423, "otp_locked", "Too many wrong codes. Issue a new delivery code to the customer.");
+    if (!sameToken(delivery.otp_code, otp)) {
+      await tx.query("UPDATE commerce.deliveries SET otp_failures = otp_failures + 1 WHERE order_id = $1", [order.id]);
+      return { ok: false, remaining: MAX_OTP_FAILURES - delivery.otp_failures - 1 };
+    }
+    await transitionOrder(tx, order, "delivered", actor, "outside driver, verified with customer code");
+    await tx.query("UPDATE commerce.deliveries SET delivered_at = statement_timestamp() WHERE order_id = $1", [order.id]);
+    await audit(tx, actor, "delivery.outside_delivered", "order", order.order_number, { name: delivery.outside_driver_name });
+    await notifyCustomerStatus(tx, order);
+    await notify(tx, { key: `order.delivered:${order.id}`, recipient: { userId: order.distributor_id }, event: "order.delivered", payload: { orderNumber } });
+    return { ok: true };
+  });
+  if (!outcome.ok) throw new HttpError(422, "otp_incorrect", "That delivery code is not correct.", { remainingAttempts: Math.max(0, outcome.remaining) });
+  return outcome;
 }

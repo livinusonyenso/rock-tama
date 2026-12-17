@@ -52,7 +52,32 @@ export async function rematchOrder(orderNumber: string) {
 
 export async function assignDriver(orderNumber: string, _previous: FormResult, form: FormData) {
   if (!isOrderNumber(orderNumber)) return failed("Unknown order.");
-  return call(`/admin/orders/${orderNumber}/assign`, { driverId: field(form, "driverId") }, "Driver assigned.", [orderPath(orderNumber), "/admin/logistics"]);
+  // D-154: "Assign anyway" sends override with the admin's note; the API waives every rule but the delivery limit.
+  const override = form.get("override") === "yes";
+  const body = override ? { driverId: field(form, "driverId"), override: true, note: field(form, "note") } : { driverId: field(form, "driverId") };
+  return call(`/admin/orders/${orderNumber}/assign`, body, override ? "Driver assigned (override recorded)." : "Driver assigned.", [orderPath(orderNumber), "/admin/logistics"]);
+}
+
+/** D-154: a driver arranged by phone who has no account; the admin then records each step for them. */
+export async function assignOutsideDriver(orderNumber: string, _previous: FormResult, form: FormData) {
+  if (!isOrderNumber(orderNumber)) return failed("Unknown order.");
+  return call(`/admin/orders/${orderNumber}/outside-driver`, { name: field(form, "name"), phone: field(form, "phone"), note: field(form, "note") },
+    "Outside driver recorded. The customer can now see their name and phone.", [orderPath(orderNumber), "/admin/logistics"]);
+}
+
+export async function releaseOutsideDriver(orderNumber: string, _previous: FormResult, form: FormData) {
+  if (!isOrderNumber(orderNumber)) return failed("Unknown order.");
+  return call(`/admin/orders/${orderNumber}/outside-driver/release`, { note: field(form, "note") }, "Released. The order is waiting for a driver again.", [orderPath(orderNumber), "/admin/logistics"]);
+}
+
+export async function advanceOutsideDriver(orderNumber: string, to: "picking_up" | "out_for_delivery") {
+  if (!isOrderNumber(orderNumber)) return failed("Unknown order.");
+  return call(`/admin/orders/${orderNumber}/outside-driver/progress`, { to }, to === "picking_up" ? "Marked as picking up." : "Marked as on the way.", [orderPath(orderNumber), "/admin/logistics"]);
+}
+
+export async function completeOutsideDriver(orderNumber: string, _previous: FormResult, form: FormData) {
+  if (!isOrderNumber(orderNumber)) return failed("Unknown order.");
+  return call(`/admin/orders/${orderNumber}/outside-driver/deliver`, { otp: field(form, "otp") }, "Delivered.", [orderPath(orderNumber), "/admin/logistics"]);
 }
 
 export async function resetDeliveryCode(orderNumber: string) {

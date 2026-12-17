@@ -509,6 +509,89 @@ test("commerce: checkout, payment, receipts, stock, matching, delivery, tenancy 
     assert.equal((await api(`/admin/orders/RT-ORD-20990101-NOPE00/drivers`, { as: admin })).status, 404);
   });
 
+  /** A paid order (test gateway) that waits for a driver because the test driver is on their limit. */
+  async function paidWaitingOrder(as) {
+    const contact = { name: "Waiting Buyer", email: "waiting@example.test", phone: "+234 803 666 7777" };
+    const created = await api("/orders", { method: "POST", as, key: randomUUID(), body: { lines: [{ productId: "750-single", quantity: 1 }], delivery, contact } });
+    assert.equal(created.status, 201, JSON.stringify(created.body));
+    const order = { number: created.body.order.orderNumber, token: created.body.accessToken };
+    const pay = await api(`/orders/${order.number}/payments`, { method: "POST", token: order.token, body: { method: "card" } });
+    await api(`/payments/${pay.body.payment.reference}/test-complete`, { method: "POST", token: order.token, body: { outcome: "success" } });
+    assert.equal((await api(`/admin/orders/${order.number}`, { as: admin })).body.order.status, "awaiting_driver");
+    return order;
+  }
+
+  await t.test("admin override (D-154): any rule but the delivery limit can be waived, with a note, and it is audited", async () => {
+    const farDriver = await user("driver", { vehicleType: "motorcycle" });
+    assert.equal((await api("/driver/profile", { method: "PUT", as: farDriver, body: { capacityUnits: 6, serviceStates: ["Lagos"], vehicleRegistration: "FAR-123-XY" } })).status, 200);
+    await api("/driver/availability", { method: "POST", as: farDriver, body: { online: false, lat: 6.5, lng: 3.35 } });
+    const order = await paidWaitingOrder();
+    const options = (await api(`/admin/orders/${order.number}/drivers`, { as: admin })).body;
+    const far = options.drivers.find((d) => d.id === farDriver.id);
+    assert.deepEqual([far.eligible, far.assignable, far.overridable], [false, false, true]);
+    assert.equal(options.drivers.find((d) => d.id === driver.id).overridable, false, "a busy driver is never overridable");
+
+    const assign = (body) => api(`/admin/orders/${order.number}/assign`, { method: "POST", as: admin, body });
+    assert.equal((await assign({ driverId: farDriver.id, override: true })).status, 400, "an override needs a note");
+    assert.equal((await assign({ driverId: driver.id, override: true, note: "trying the busy one" })).body.error.code, "driver_busy");
+    const done = await assign({ driverId: farDriver.id, override: true, note: "Called him; he will drive from Lagos" });
+    assert.equal(done.status, 200, JSON.stringify(done.body));
+    const view = (await api(`/admin/orders/${order.number}`, { as: admin })).body.order;
+    assert.equal(view.status, "driver_assigned");
+    assert.equal(view.driver.name, farDriver.name);
+    const entry = view.audit.find((row) => row.action === "delivery.assign");
+    assert.deepEqual([entry.detail.override, entry.detail.note], [true, "Called him; he will drive from Lagos"]);
+    assert.ok(["service_area", "too_far", "capacity", "vehicle", "offline"].includes(entry.detail.waived));
+  });
+
+  await t.test("outside driver (D-154): arranged by an admin, shown to the customer, delivered only with the customer's code", async () => {
+    const order = await paidWaitingOrder();
+    const outside = (path, body, as = admin) => api(`/admin/orders/${order.number}/outside-driver${path}`, { method: "POST", as, body });
+    assert.equal((await outside("", { name: "Musa Bello", phone: "+234 803 222 3333", note: "x" })).status, 400, "the note is required");
+    for (const who of [customer, distributor, driver]) assert.equal((await outside("", { name: "Musa Bello", phone: "+234 803 222 3333", note: "arranged by phone" }, who)).status, 403);
+    assert.equal((await outside("", { name: "Musa Bello", phone: "+234 803 222 3333", note: "arranged by phone" })).status, 200);
+    assert.equal((await outside("", { name: "Someone Else", phone: "+234 803 222 4444", note: "second try" })).body.error.code, "not_awaiting_driver");
+
+    let mine = (await api(`/orders/${order.number}`, { token: order.token })).body.order;
+    assert.equal(mine.status, "driver_assigned");
+    assert.deepEqual([mine.driver.name, mine.driver.phone, mine.driver.outside], ["Musa Bello", "+234 803 222 3333", true]);
+    assert.match(mine.deliveryCode, /^[0-9]{6}$/);
+
+    // Released before pickup: back to waiting, then arranged again.
+    assert.equal((await outside("/release", { note: "he cancelled" })).status, 200);
+    assert.equal((await api(`/admin/orders/${order.number}`, { as: admin })).body.order.status, "awaiting_driver");
+    assert.equal((await outside("", { name: "Musa Bello", phone: "+234 803 222 3333", note: "available again" })).status, 200);
+
+    assert.equal((await outside("/deliver", { otp: "000000" })).body.error.code, "invalid_transition");
+    assert.equal((await outside("/progress", { to: "picking_up" })).status, 200);
+    assert.equal((await outside("/release", { note: "too late" })).body.error.code, "invalid_transition", "no release after pickup");
+    assert.equal((await outside("/progress", { to: "out_for_delivery" })).status, 200);
+    const code = (await api(`/orders/${order.number}`, { token: order.token })).body.order.deliveryCode;
+    const wrong = code === "000000" ? "111111" : "000000";
+    assert.equal((await outside("/deliver", { otp: wrong })).body.error.code, "otp_incorrect");
+    assert.equal((await outside("/deliver", { otp: code })).status, 200);
+    const view = (await api(`/admin/orders/${order.number}`, { as: admin })).body.order;
+    assert.equal(view.status, "delivered");
+    assert.deepEqual(["delivery.assign_outside", "delivery.release_outside", "delivery.outside_progress", "delivery.outside_delivered"].map((a) => view.audit.some((row) => row.action === a)), [true, true, true, true]);
+    mine = (await api(`/orders/${order.number}`, { token: order.token })).body.order;
+    assert.deepEqual([mine.status, mine.driver.name, mine.driver.phone, mine.deliveryCode], ["delivered", "Musa Bello", null, null]);
+  });
+
+  await t.test("purchase history (D-154): any signed-in account sees its own orders, nobody else's", async () => {
+    const order = await paidWaitingOrder(admin);
+    const history = await api("/orders?pageSize=100", { as: admin });
+    assert.equal(history.status, 200, JSON.stringify(history.body));
+    assert.ok(history.body.items.some((row) => row.orderNumber === order.number));
+    for (const who of [driver, distributor]) {
+      const other = await api("/orders?pageSize=100", { as: who });
+      assert.equal(other.status, 200);
+      assert.ok(!other.body.items.some((row) => row.orderNumber === order.number));
+    }
+    assert.equal((await api(`/orders/${order.number}`, { as: admin })).status, 200, "the buyer opens it signed in, without the link token");
+    assert.equal((await api(`/orders/${order.number}`, { as: driver })).status, 404);
+    assert.equal((await api("/orders")).status, 401);
+  });
+
   await t.test("suspension ends sessions and blocks access", async () => {
     const result = await api(`/admin/users/${driver.id}/status`, { method: "POST", as: admin, body: { status: "suspended", reason: "test suspension" } });
     assert.equal(result.body.user.previousStatus, "approved");

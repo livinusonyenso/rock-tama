@@ -9,7 +9,7 @@ import { orderHref, resolveHref } from "@/lib/navigation";
 
 export const metadata: Metadata = { title: "Your orders", robots: { index: false, follow: false } };
 
-/** Order lookup (D-144): a signed-in customer's history plus orders placed as a guest in this browser. */
+/** Order lookup (D-144): a signed-in account's own purchases (any role, D-154) plus orders placed as a guest in this browser. */
 export default function OrdersPage() {
   return (
     <main id="main" className="flex-1 bg-ivory-50">
@@ -28,8 +28,8 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZ
 async function OrderList() {
   if (!commerceEnabled()) notFound();
   const account = await currentAccount();
-  const signedInCustomer = account.state === "signed-in" && account.account.role === "customer" && account.account.status === "approved";
-  const history = signedInCustomer ? await commerceCall<Paged<OrderSummary>>("/orders?pageSize=50") : null;
+  const signedIn = account.state === "signed-in" && account.account.status === "approved";
+  const history = signedIn ? await commerceCall<Paged<OrderSummary>>("/orders?pageSize=50") : null;
   const guest = await Promise.all((await rememberedOrderNumbers()).map(readOrder));
   const rows = new Map<string, Pick<OrderSummary, "orderNumber" | "statusLabel" | "totalKobo" | "createdAt">>();
   for (const order of history?.ok ? history.data.items : []) rows.set(order.orderNumber, order);
@@ -42,8 +42,8 @@ async function OrderList() {
   if (orders.length === 0) {
     return (
       <div className="mt-6 rounded-card border border-line-card bg-cream-200 p-6">
-        <p>No orders found in this browser{signedInCustomer ? " or on your account" : ""}.</p>
-        <p className="mt-2 text-sm text-ink-700">Orders placed as a guest are remembered on the device you used for 30 days. {!signedInCustomer && login && <>Customers with an account can <Link href={login} className="font-semibold text-gold-700 underline">sign in</Link> to see their full history.</>}</p>
+        <p>No orders found in this browser{signedIn ? " or on your account" : ""}.</p>
+        <p className="mt-2 text-sm text-ink-700">Orders placed as a guest are remembered on the device you used for 30 days. {!signedIn && login && <>If you have an account, <Link href={login} className="font-semibold text-gold-700 underline">sign in</Link> to see your full history.</>}</p>
         {shop && <Link href={shop} className="focus-ring mt-4 inline-flex min-h-11 items-center rounded-button bg-forest-850 px-5 font-semibold text-on-dark">Shop now</Link>}
       </div>
     );

@@ -3,7 +3,9 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { cancelOrder, rejectTransfer, rematchOrder, resetDeliveryCode, resolveReview, verifyTransfer } from "@/app/admin/console-actions";
+import {
+  advanceOutsideDriver, cancelOrder, completeOutsideDriver, rejectTransfer, rematchOrder, releaseOutsideDriver, resetDeliveryCode, resolveReview, verifyTransfer,
+} from "@/app/admin/console-actions";
 import { AdminLoading } from "@/components/admin/AdminLoading";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { DriverPicker } from "@/components/admin/DriverPicker";
@@ -80,6 +82,7 @@ async function Detail({ params }: Props) {
           <div className="mt-3 grid gap-4 lg:grid-cols-2">
             {o.status === "awaiting_driver" && <ActionForm key="rematch" action={rematchOrder.bind(null, o.orderNumber)} submitLabel="Run driver matching now"><></></ActionForm>}
             {driverOptions && (driverOptions.ok ? driverOptions.data.order.canAssign && <DriverPicker options={driverOptions.data} /> : <ApiError message={driverOptions.error.message} />)}
+            {o.driver?.outside && <OutsideDriverSteps orderNumber={o.orderNumber} status={o.status} name={o.driver.name} phone={o.driver.phone} />}
             {(o.status === "driver_assigned" || o.status === "picking_up" || o.status === "out_for_delivery") && (
               <ActionForm key="reset" action={resetDeliveryCode.bind(null, o.orderNumber)} submitLabel="Issue a new delivery code"><p className="text-sm text-ink-700">{o.deliveryCodeLocked ? "The code is locked after too many wrong attempts." : "Use if the customer lost the code or it may be compromised."}</p></ActionForm>
             )}
@@ -101,7 +104,7 @@ async function Detail({ params }: Props) {
             <p className="mt-2 font-semibold">{o.customer.name}{o.customer.id ? <span className="ml-2 font-mono text-xs text-ink-700">{o.customer.id}</span> : <span className="ml-2 text-xs text-ink-700">(guest)</span>}</p>
             <p>{o.customer.phone} · <span className="break-all">{o.customer.email}</span></p>
             <p className="mt-2">{o.delivery.address}, {o.delivery.city}, {o.delivery.state}</p>
-            {o.driver && <p className="mt-2">Driver: <strong>{o.driver.name}</strong>{o.driver.phone ? ` · ${o.driver.phone}` : ""}</p>}
+            {o.driver && <p className="mt-2">Driver: <strong>{o.driver.name}</strong>{o.driver.phone ? ` · ${o.driver.phone}` : ""}{o.driver.outside ? " (outside driver)" : ""}</p>}
           </section>
           <section aria-labelledby="money-heading" className={`${card} text-sm`}>
             <h2 id="money-heading" className="font-serif text-xl font-bold text-forest-850">Items and money</h2>
@@ -135,5 +138,36 @@ async function Detail({ params }: Props) {
         </section>
       </article>
     </AdminShell>
+  );
+}
+
+/**
+ * D-154: an outside driver has no account, so the admin records each step they report by phone. Delivery still
+ * needs the customer's code, read back by the driver; release is possible only before pickup.
+ */
+function OutsideDriverSteps({ orderNumber, status, name, phone }: { orderNumber: string; status: string; name: string; phone: string | null }) {
+  if (!["driver_assigned", "picking_up", "out_for_delivery"].includes(status)) return null;
+  return (
+    <section aria-labelledby="outside-heading" data-outside-steps={status} className="grid gap-3 rounded-card border border-gold-700/50 p-4 lg:col-span-2">
+      <h3 id="outside-heading" className="font-serif text-lg font-bold text-forest-850">Outside driver: {name}</h3>
+      <p className="text-sm text-ink-700">{phone ? <>Call {phone} for updates, then record them here.</> : "Record the driver’s updates here."}</p>
+      {status === "driver_assigned" && (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <ActionForm action={advanceOutsideDriver.bind(null, orderNumber, "picking_up")} submitLabel="Driver is picking up" pendingLabel="Saving…"><></></ActionForm>
+          <details>
+            <summary className="cursor-pointer text-sm font-semibold text-error">Driver can’t do it: release</summary>
+            <ActionForm action={releaseOutsideDriver.bind(null, orderNumber)} submitLabel="Release driver" pendingLabel="Releasing…" className="mt-2 grid gap-2">
+              <label className="grid gap-1 text-sm font-semibold">Reason<input name="note" required minLength={3} maxLength={300} className={input} /></label>
+            </ActionForm>
+          </details>
+        </div>
+      )}
+      {status === "picking_up" && <ActionForm action={advanceOutsideDriver.bind(null, orderNumber, "out_for_delivery")} submitLabel="Driver is on the way" pendingLabel="Saving…"><></></ActionForm>}
+      {status === "out_for_delivery" && (
+        <ActionForm action={completeOutsideDriver.bind(null, orderNumber)} submitLabel="Mark delivered" pendingLabel="Checking…" className="grid max-w-sm gap-2">
+          <label className="grid gap-1 text-sm font-semibold">Customer’s delivery code (the driver reads it to you)<input name="otp" required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="off" className={input} /></label>
+        </ActionForm>
+      )}
+    </section>
   );
 }
