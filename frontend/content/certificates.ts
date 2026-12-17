@@ -18,6 +18,8 @@ export type CertificateDocument = {
   subject: string;
   /** ISO calendar days. Lab reports have no expiry date of their own. */
   issuedOn: string;
+  /** Shown instead of the issue date when the document prints only a year (the date then only gates display). */
+  issuedYear?: string;
   expiresOn?: string;
   file: AbsolutePath;
   thumbnail: { src: AbsolutePath; width: number; height: number; alt: string };
@@ -26,7 +28,7 @@ export type CertificateDocument = {
 export const homeCertificates = {
   eyebrow: "Certificates",
   heading: "Registered & Independently Tested",
-  description: "Our NAFDAC registration and the latest independent laboratory analyses. Personal and tax details are hidden on the published copies.",
+  description: "Our NAFDAC registration, the SON MANCAP quality award and the latest independent laboratory analyses. Personal and tax details are hidden on the published copies.",
   linkLabel: "View certificate",
   documents: [
     {
@@ -40,6 +42,19 @@ export const homeCertificates = {
       expiresOn: "2027-05-29",
       file: "/certificates/nafdac-registration-01-3901l.pdf",
       thumbnail: { src: "/images/certificates/nafdac-registration-01-3901l.webp", width: 720, height: 1019, alt: "First page of the NAFDAC Certificate of Registration 01-3901L for ROCK TAMA Natural Spring Water" },
+    },
+    {
+      id: "son-mancap-award",
+      title: "SON MANCAP National Quality Award 2026",
+      issuer: "Standards Organisation of Nigeria (SON), Mandatory Conformity Assessment Programme (MANCAP)",
+      claim: "sonMancapAward2026",
+      reference: { label: "Company", value: "Pillar Pole Limited, Anambra State" },
+      subject: "ROCK TAMA Table Water (bottled): Consistent Quality award",
+      // Only the year (2026) is printed: the card shows "Award year"; 1 January only gates display, never shown.
+      issuedOn: "2026-01-01",
+      issuedYear: "2026",
+      file: "/certificates/son-mancap-award-2026.webp",
+      thumbnail: { src: "/images/certificates/son-mancap-award-2026.webp", width: 720, height: 785, alt: "SON MANCAP 2026 National Quality Award for Rock Tama Table Water (bottled), Pillar Pole Limited, Anambra State" },
     },
     {
       id: "lab-analysis-table-water",

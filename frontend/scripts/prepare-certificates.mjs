@@ -5,6 +5,8 @@
 // stamps are kept: they are what makes the documents checkable.
 //
 // Originals stay in the git-ignored frontend/certificate/ folder and are never published.
+// Image documents (2026-12-17, D-155: SON MANCAP award) have nothing private to hide: they are published as a full
+// WebP plus a thumbnail. `--only <slug>` re-prepares one document and keeps the others' manifest entries.
 // macOS only (uses scripts/pdf-pages.swift with the built-in PDFKit). Run: node scripts/prepare-certificates.mjs
 import sharp from 'sharp';
 import { execFileSync } from 'node:child_process';
@@ -37,13 +39,18 @@ const documents = [
   },
 ];
 
+const images = [
+  { slug: 'son-mancap-award-2026', source: 'certificate/image.png' },
+];
+const only = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : null;
+
 const work = await mkdtemp(join(tmpdir(), 'rocktama-certificates-'));
 await mkdir('public/certificates', { recursive: true });
 await mkdir('public/images/certificates', { recursive: true });
 const manifest = [];
 
 try {
-  for (const doc of documents) {
+  for (const doc of documents.filter(entry => !only || entry.slug === only)) {
     const input = await readFile(doc.source);
     const rendered = execFileSync('swift', ['scripts/pdf-pages.swift', 'render', doc.source, join(work, doc.slug), String(DPI)], { encoding: 'utf8' })
       .trim().split('\n').map(line => line.split(' ')[0]);
@@ -72,12 +79,27 @@ try {
       redacted: Object.fromEntries(Object.entries(doc.redact).map(([page, boxes]) => [page, Object.keys(boxes)])),
     });
   }
+  for (const doc of images.filter(entry => !only || entry.slug === only)) {
+    const input = await readFile(doc.source);
+    const full = `public/certificates/${doc.slug}.webp`;
+    const fullInfo = await sharp(input).flatten({ background: '#ffffff' }).webp({ quality: 85, effort: 6 }).toFile(full);
+    const thumb = `public/images/certificates/${doc.slug}.webp`;
+    const info = await sharp(input).flatten({ background: '#ffffff' }).resize({ width: 720 }).webp({ quality: 80, effort: 6 }).toFile(thumb);
+    manifest.push({
+      slug: doc.slug, thumbnail: { path: thumb, width: info.width, height: info.height, bytes: info.size },
+      source: doc.source, sourceSha256: createHash('sha256').update(input).digest('hex'), sourceBytes: input.length,
+      image: { path: full, width: fullInfo.width, height: fullInfo.height, bytes: fullInfo.size }, redacted: {},
+    });
+  }
 } finally {
   await rm(work, { recursive: true, force: true });
 }
 
-await writeFile('docs/assets/certificates-manifest.json', JSON.stringify({
+const manifestPath = 'docs/assets/certificates-manifest.json';
+const previous = only ? JSON.parse(await readFile(manifestPath, 'utf8')).documents.filter(entry => entry.slug !== only) : [];
+const order = [...documents, ...images].map(entry => entry.slug);
+await writeFile(manifestPath, JSON.stringify({
   status: 'Owner-supplied certificates, redacted for publication (TIN, QR codes, signatures). Originals are private and git-ignored.',
-  documents: manifest,
+  documents: [...previous, ...manifest].sort((a, b) => order.indexOf(a.slug) - order.indexOf(b.slug)),
 }, null, 2) + '\n');
 console.log(JSON.stringify(manifest, null, 2));

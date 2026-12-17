@@ -455,3 +455,20 @@ PostgreSQL, Docker Compose, ECR and deployment require separate owner approval a
 - **Rule:** new passwords need 8 to 128 characters and nothing else (no symbols or mixed-case rules); was 15 to 128. One constant, `MIN_PASSWORD` in `backend/src/auth/validation.mjs`, used for every account type; the registration form (`components/account/AccountAuthForm.tsx`) checks the same and says "At least 8 characters." Existing passwords keep working; sign-in still accepts any non-empty password.
 - **Trade-off:** shorter passwords are easier to guess. Protection stays the same: failed sign-ins are rate limited per account and address, and passwords are hashed with the existing scheme.
 
+## D-154 — When no driver fits: admin override or outside driver; purchase history for every account
+
+**APPROVED 2026-12-17 (owner: "if there is no driver, admin should have capacity to either manual assign and account that is login should have history"; chose "Override + outside driver" and "Customer order history").**
+
+- **Override:** on the admin order page each driver who can't take the order, except a busy one, has "Assign anyway…" with a required note. The API (`POST /admin/orders/:number/assign` with `override: true, note`) waives every rule except the delivery limit (offline, wrong state, too far, vehicle or capacity); admins only. Audit `delivery.assign` records `override`, the waived rule and the note. `GET /admin/orders/:number/drivers` adds `overridable` per driver.
+- **Outside driver:** "Arrange an outside driver" records the name and phone of a driver arranged by phone with no account (`POST /admin/orders/:number/outside-driver`, note required). The customer, distributor and admin see that driver like any other (`driver.outside: true`); the admin records "picking up" and "on the way" for them (`…/outside-driver/progress`) and completes the delivery only with the customer's code, read back by the driver (`…/outside-driver/deliver`, same five-attempt lock). Before pickup the admin can release them (`…/outside-driver/release`, back to waiting). Migration 009 adds `deliveries.outside_driver_name/phone`; a delivery has a platform driver or an outside driver, never both. Every step is audited.
+- **History:** `GET /api/v1/orders` lists the signed-in account's own purchases for every approved role (was customers only), so orders placed while signed in as an admin, driver or distributor are no longer invisible. `/orders` ("Your orders") shows them; the admin sidebar, driver portal and distributor portal link it as "My purchases" (customers keep "My orders"). Guest orders stay linked to their order link, not to an email address, because registration does not verify email ownership.
+
+
+## D-155 — SON MANCAP 2026 National Quality Award in Certificates
+
+**APPROVED 2026-12-17 (owner: "add …/certificates/image.png in certificate"; confirmed it is the official SON document to publish).**
+
+- Fourth card in the homepage Certificates section: "SON MANCAP National Quality Award 2026", Standards Organisation of Nigeria (MANCAP), company Pillar Pole Limited, Anambra State, for ROCK TAMA Table Water (bottled). Claim `sonMancapAward2026` registered as verified on the owner's confirmation.
+- The image prints no certificate number or day, so the card shows "Award year 2026"; `issuedOn` 2026-01-01 only gates display and is never shown. Noted to the owner: the faint background watermark is misspelled ("ORGANESTION GE NIGEIA").
+- Published as WebP (full 1174×1280, 127 KB; thumbnail 720×785, 59 KB) by `scripts/prepare-certificates.mjs --only son-mancap-award-2026` from the private original `frontend/certificate/image.png`; the raw 1.3 MB PNG copy was removed from `public/`. Layout: 1 card per row on phones, 2 from 640px, 4 from 1280px (was 3 from 1024px).
+

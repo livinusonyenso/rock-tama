@@ -79,6 +79,25 @@
           "signature"
         ]
       }
+    },
+    {
+      "slug": "son-mancap-award-2026",
+      "thumbnail": {
+        "path": "public/images/certificates/son-mancap-award-2026.webp",
+        "width": 720,
+        "height": 785,
+        "bytes": 58500
+      },
+      "source": "certificate/image.png",
+      "sourceSha256": "a6e94128b25dbf9eb8d0561f97f15e2ea9addfbdc37e9cd9779663f2d438b925",
+      "sourceBytes": 1365783,
+      "image": {
+        "path": "public/certificates/son-mancap-award-2026.webp",
+        "width": 1174,
+        "height": 1280,
+        "bytes": 126642
+      },
+      "redacted": {}
     }
   ]
 }

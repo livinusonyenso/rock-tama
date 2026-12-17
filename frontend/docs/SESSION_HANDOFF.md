@@ -1,5 +1,7 @@
 # Session Handoff
 
+**No-driver options and history (D-154), certificate (D-155), 2026-12-17:** admins can "Assign anyway" (note, not busy drivers) or record an outside driver and step the delivery for them (customer code required); migration 009. Any signed-in account sees its own purchases at `/orders` ("My purchases" in admin/driver/distributor portals). Homepage Certificates now has the SON MANCAP 2026 award (4 cards). Pushed `feat/commerce-platform` to origin on owner request. Still waiting for owner approval: registration emails + clearer "check your email" wording.
+
 **Passwords (D-153), 2026-12-17:** new passwords need at least 8 characters (was 15); demo accounts keep `RockTama-Local-Demo-Only!`.
 
 **Driver picker (D-151), 2026-12-17:** admin order page → "Choose a driver" (eligible drivers with Assign; offline drivers with "Assign (offline)" and their phone; reasons for the rest). Local data: the owner's 50 drivers in `backend/scripts/local-demo-drivers.mjs` (yopmail addresses, public inboxes; demo password `RockTama-Local-Demo-Only!`; 13 offline on purpose), the only drivers; the 8 older `@example.test` drivers are suspended (D-152). Checkout now needs a driver for the state as well as a distributor (D-152): locally 14 states order, 23 get the support message. RT-ORD-20261217-A8FVDY (Kaduna, paid before D-152) has no possible driver: admin to cancel/refund or add Kaduna to a driver. Delivery limit is 1 per driver (no API to change it). Pending owner decision: the simple Approve/Reject transfer briefing and a "Mark refunded" task.
