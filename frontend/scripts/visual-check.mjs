@@ -459,6 +459,7 @@ async function main() {
    * Actions: { click: selector } | { clickAt: { x, y } } | { press: key, times? } | { wait: ms }
    * | { pauseAnimationsAt: ms } | { type: { selector, text } } | { select: { selector, value } }
    * | { check: selector } | { clearCookies: true } | { navigate: path } | { evaluate: js } | { waitFor: js, timeout? } | { moveTo: { x, y } }
+   * | { run: async ({ evaluate }) => js? }: Node-side test setup; a returned string is evaluated in the page.
    */
   async function runAction(action) {
     if (action.click) {
@@ -522,6 +523,9 @@ async function main() {
       if (scriptsEnabled) await cdp.evaluate(SETTLE);
     } else if (action.evaluate) {
       await cdp.evaluate(action.evaluate);
+    } else if (action.run) {
+      const script = await action.run({ evaluate: (js) => cdp.evaluate(js) });
+      if (typeof script === "string") await cdp.evaluate(script);
     } else if (action.waitFor) {
       // Condition-based waiting (no fixed sleeps); survives page navigations.
       await waitForCondition(action.waitFor, action.timeout ?? 15_000);
@@ -599,7 +603,13 @@ async function main() {
           // animations (initial-state checks) are left alone.
           if (scriptsEnabled) await cdp.evaluate(ANIMATIONS_DONE, 10_000);
         } catch (error) {
-          record(sScope, "interaction", "FAIL", error.message);
+          // Evidence for the failure: what the page showed when the step gave up.
+          const shotName = `${section.name}-${viewport.name}-failure.png`;
+          try { writeFileSync(join(RUN_DIR, "sections", shotName), await screenshot()); } catch { /* page may be gone */ }
+          let where = "";
+          try { where = await cdp.evaluate("location.pathname + location.search", 5_000); } catch { /* page may be gone */ }
+          const errors = consoleErrors.length ? `; console: ${consoleErrors.slice(-3).join(" | ")}` : "";
+          record(sScope, "interaction", "FAIL", `${error.message} (at ${where}; screenshot: sections/${shotName}${errors})`);
           await reset();
           continue;
         }

@@ -6,10 +6,13 @@ import { ClearBasket } from "@/components/shop/ClearBasket";
 import { Container } from "@/components/ui/Container";
 import { verifyPayment } from "@/lib/server/payments/complete";
 import { naira } from "@/lib/server/payments/order";
+import { redirect } from "next/navigation";
+import { commerceEnabled, isOrderNumber } from "@/lib/server/commerce-api";
+import { orderHref } from "@/lib/navigation";
 
 export const metadata: Metadata = { title: "Payment status", robots: { index: false, follow: false } };
 
-type Props = { searchParams: Promise<{ reference?: string; token?: string }> };
+type Props = { searchParams: Promise<{ reference?: string; token?: string; order?: string }> };
 
 /** Payment confirmation (D-122): shows only what the provider verified. Never "successful" on the browser's word. */
 export default function PaymentCompletePage({ searchParams }: Props) {
@@ -27,7 +30,10 @@ export default function PaymentCompletePage({ searchParams }: Props) {
 async function PaymentResult({ searchParams }: Props) {
   // Token expiry is request-time data, including during partial prefetches.
   await connection();
-  const { reference = "", token } = await searchParams;
+  const { reference = "", token, order } = await searchParams;
+  // D-144: commerce API orders come back here from Paystack. The order page shows only what the API has
+  // verified (webhook or "Check payment status"); this page never decides the outcome.
+  if (order && commerceEnabled() && isOrderNumber(order)) redirect(orderHref(order));
   const payment = await verifyPayment(reference, token);
   if (payment.status === "paid") {
     return (

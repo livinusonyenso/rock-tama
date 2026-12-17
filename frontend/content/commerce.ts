@@ -1,3 +1,4 @@
+import { nigerianStates } from "@/content/accounts";
 /** Owner-approved draft prices from the shop reference. No payment/stock commitment. */
 export type ShopSize = "750" | "1500";
 export type ShopVariant = { id: string; label: string; detail: string; product: string; size: ShopSize; pack: "single" | "pack12" | "pack24" | "carton"; amount: number | null; bottles: number; unit: "bottles" | "cartons" };
@@ -41,3 +42,26 @@ const productSize: Record<string, ShopSize> = { "750ml-glass-bottle": "750", "1-
  */
 export const defaultVariantFor = (product: string) =>
   shopVariants.find(v=>v.product===product) ?? shopVariants.find(v=>v.size===productSize[product]) ?? shopVariants[0];
+
+/**
+ * Delivery states for the checkout picker (D-150). `value` is the canonical name the commerce API stores and
+ * matches distributor coverage against (backend/src/nigerian-states.mjs); only the FCT differs from its label.
+ */
+export const deliveryStates: readonly { value: string; label: string }[] = nigerianStates.map(label => ({ value: label === "FCT (Abuja)" ? "FCT" : label, label }));
+/** The picker value for a saved or typed state ("lagos", "Lagos State", "Abuja"), or "" when it is not one. */
+export function deliveryStateValue(input: string | undefined): string {
+  const key = (input ?? "").trim().replace(/\s+/g, " ").replace(/ state$/i, "").toLowerCase();
+  if (["abuja", "fct (abuja)", "fct abuja", "federal capital territory"].includes(key)) return "FCT";
+  return deliveryStates.find(s => s.value.toLowerCase() === key)?.value ?? "";
+}
+
+/**
+ * Shown at checkout when no distributor covers the customer's state (D-150). `{state}` is replaced with the
+ * state's label. The customer is pointed to support, who check whether the company can still deliver there.
+ */
+export const deliveryCoverageHelp = {
+  message: "We can’t deliver to {state} through the website yet. Please call our support team for guidance: they will check whether we can send your order to your location. Your basket has been kept.",
+  call: "Call support",
+  whatsapp: "Chat on WhatsApp",
+  whatsappGreeting: "Hello ROCK-TAMA, I tried to order on the website. Can you deliver to {state}?",
+};

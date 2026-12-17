@@ -28,13 +28,19 @@ test("validation rejects malformed fields, short passwords and privilege injecti
   for (const invalid of [
     null, [], { ...registration, email: "a..b@example.test" }, { ...registration, email: "a@-bad.test" },
     { ...registration, name: " \u0000 " }, { ...registration, company: "a".repeat(151) },
-    { ...registration, password: "short" }, { ...registration, password: "🐟".repeat(129) },
+    { ...registration, password: "short" }, { ...registration, password: "7-chars" }, { ...registration, password: "🐟".repeat(129) },
     { ...registration, role: "admin" }, { ...registration, status: "approved" },
     { ...registration, phone: "call me" }, { ...registration, phone: "12345" }, { ...registration, location: "E" },
     { ...registration, consent: "yes" }, { ...registration, consent: false }, (({ consent, ...rest }) => rest)(registration),
     { ...registration, confirmPassword: registration.password },
   ]) assert.equal(validateRegistration(invalid), null);
   assert.equal(validateLogin({ email: registration.email, password: "" }), null);
+});
+
+test("new passwords need 8 to 128 characters and nothing else (D-153)", () => {
+  assert.equal(validateRegistration({ ...registration, password: "abcdefgh" })?.password, "abcdefgh");
+  assert.equal(validateRegistration({ ...registration, password: "x".repeat(128) })?.password.length, 128);
+  assert.equal(validateRegistration({ ...registration, password: "abcdefg" }), null);
 });
 
 // D-138 per-type forms. A fixed "today" keeps age and expiry checks deterministic.

@@ -3,6 +3,8 @@ import pg from "pg";
 import { hashPassword, verifyPassword } from "../src/auth/security.mjs";
 import { findUserForLogin, insertRegisteredUser } from "../src/auth/store.mjs";
 import { validateRegistration } from "../src/auth/validation.mjs";
+import { regionalDemoDistributors } from "./local-demo-distributors.mjs";
+import { regionalDemoDrivers } from "./local-demo-drivers.mjs";
 
 const password = "RockTama-Local-Demo-Only!";
 const common = {
@@ -17,20 +19,6 @@ const accounts = [
   { ...common, accountType: "customer", email: "customer.demo@example.test", name: "Demo Customer" },
   {
     ...common,
-    accountType: "driver",
-    email: "driver.demo@example.test",
-    name: "Demo Driver",
-    dateOfBirth: "1990-01-01",
-    idType: "nin",
-    idNumber: "00000000000",
-    licenceExpiry: "",
-    vehicleType: "van",
-    plateNumber: "DEM0001",
-    operatingArea: "Enugu",
-    availability: "part_time",
-  },
-  {
-    ...common,
     accountType: "distributor",
     email: "distributor.demo@example.test",
     name: "Demo Distributor",
@@ -43,6 +31,17 @@ const accounts = [
     hasStorage: true,
     hasVehicle: false,
   },
+  // D-151: the demo drivers (the only drivers; the old driver.demo account was retired 2026-12-17). Vehicle profiles and
+  // availability come from seed-local-commerce.mjs.
+  ...regionalDemoDrivers.map(({ email, name, phone = common.phone, vehicleType, plate, serviceStates }, index) => ({
+    ...common, phone, city: serviceStates[0], state: serviceStates[0], accountType: "driver", email, name, dateOfBirth: "1990-01-01", idType: "nin",
+    idNumber: String(10000000010 + index), licenceExpiry: "", vehicleType, plateNumber: plate, operatingArea: serviceStates.join(", "), availability: "full_time",
+  })),
+  // D-150: one demo distributor per region; profiles and stock come from seed-local-commerce.mjs.
+  ...regionalDemoDistributors.map(({ email, company, city, state, coverageStates }) => ({
+    ...common, city, state, accountType: "distributor", email, name: `${company} Owner`, position: "Owner", company,
+    businessType: "wholesaler", cacNumber: "", supplyAreas: coverageStates.join(", "), monthlyVolume: "under_50", hasStorage: true, hasVehicle: true,
+  })),
 ];
 
 async function seed(db) {

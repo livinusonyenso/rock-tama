@@ -89,7 +89,7 @@ export function createAuthRouter({ db, origin }) {
       return tooManyAttempts(response, seconds);
     }
     const registration = validateRegistration(request.body);
-    if (!registration) return fail(response, 400, "invalid_input", "Provide the details for a valid account type, explicit consent and a 15–128 character password.");
+    if (!registration) return fail(response, 400, "invalid_input", "Provide the details for a valid account type, explicit consent and an 8–128 character password.");
 
     return runPasswordJob(response, async () => {
       // New and already-registered emails take the same path and get the same response, so registration

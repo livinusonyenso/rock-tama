@@ -1,5 +1,5 @@
 /**
- * Demo sign-ins (D-133): the distributor demo session and the admin demo login. Fail closed:
+ * Demo sign-ins (D-133): the distributor demo session (the admin demo login was removed, D-148). Fail closed:
  * - never with DEPLOY_MODE=production, on any host (Vercel, Docker or AWS);
  * - on by default only under `next dev`;
  * - any production server (`next start`, Vercel, a container) needs an explicit DEMO_AUTH=enabled,

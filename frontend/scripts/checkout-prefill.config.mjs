@@ -3,7 +3,7 @@ export function checkoutPrefillJourneys(){
  const seed={evaluate:"localStorage.setItem('rocktama.basket.v1',JSON.stringify([{variantId:'750-single',quantity:1}]));window.dispatchEvent(new Event('rocktama:basket'));true"};
  const next={evaluate:"(()=>{const next=document.querySelector('[data-checkout-next]');if(next?.checkVisibility())next.click();return true})()"};
  const login=[{clearCookies:true},{navigate:"/account/login"},{waitFor:"document.querySelector('[data-demo-login]')?.disabled===false"},{type:{selector:'#auth-email',text:'saved@example.com'}},{type:{selector:'#auth-password',text:'demo'}},{click:'[data-demo-login]'},{waitFor:"location.pathname==='/account/dashboard'"},{navigate:"/checkout"},seed,{waitFor:"document.querySelector('#checkout-email')?.value==='saved@example.com'"},next];
- const inputs=values=>Object.entries(values).map(([field,text])=>({type:{selector:`#checkout-${field}`,text}}));
+ const inputs=values=>Object.entries(values).map(([field,text])=>(field==='state'?{select:{selector:'#checkout-state',value:text}}:{type:{selector:`#checkout-${field}`,text}}));
  const fill=[...inputs({name:'Saved Buyer',phone:'+2348031234567'}),next,...inputs({address:'12 Saved Street',city:'Enugu',state:'Enugu'})];
  const save=[...login,...fill,{check:'input[name=consent]'},{click:'[data-checkout-submit]'},{waitFor:"location.pathname==='/checkout/pay' && !!document.querySelector('[data-payment-page=ready]')"},{navigate:'/checkout'},{waitFor:"!!document.querySelector('[data-saved-checkout-details]')"},next];
  return [

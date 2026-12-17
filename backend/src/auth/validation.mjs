@@ -24,6 +24,9 @@ function normalizePhone(value) {
   return phonePattern.test(phone) ? phone : null;
 }
 
+/** New passwords: 8 to 128 characters, nothing else required (D-153, owner: "make it simple"). */
+const MIN_PASSWORD = 8;
+
 function validPassword(value, minimum) {
   if (typeof value !== "string" || value.length > 256 || /\p{Cs}/u.test(value)) return false;
   const length = [...value].length;
@@ -84,7 +87,7 @@ function legacyDistributor(body) {
   const phone = normalizePhone(body.phone);
   const location = normalizeLabel(body.location, 80);
   if (!email || !name || !company || !phone || !location || [...location].length < 2) return null;
-  if (body.consent !== true || !validPassword(body.password, 15)) return null;
+  if (body.consent !== true || !validPassword(body.password, MIN_PASSWORD)) return null;
   return { email, password: body.password, name, company, phone, location, role: "distributor", vehicleType: null, profile: {}, identity: null };
 }
 
@@ -106,7 +109,7 @@ export function validateRegistration(body, today = new Date()) {
   const state = normalizeLabel(body.state, 40);
   // Consent must be an explicit true; the form's required checkbox sends it.
   if (!email || !name || !phone || !street || !city || !state || [...city].length < 2 || [...state].length < 2) return null;
-  if (body.consent !== true || !validPassword(body.password, 15)) return null;
+  if (body.consent !== true || !validPassword(body.password, MIN_PASSWORD)) return null;
   const address = { street, city, state };
   const account = { email, password: body.password, name, phone, location: `${city}, ${state}`, role, company: null, vehicleType: null, identity: null };
 

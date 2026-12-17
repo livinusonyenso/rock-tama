@@ -4,11 +4,13 @@ import { Icon } from "@/components/icons/Icon";
 import { count, naira, nairaShort } from "@/components/admin/format";
 
 type Metric = "sales" | "orders";
-type Props = { labels: string[]; sales: number[]; orders: number[]; change: Record<Metric, number>; comparison: string };
+/** `change` is null when the previous period had nothing to compare with (no invented percentage). */
+type Props = { labels: string[]; sales: number[]; orders: number[]; change: Record<Metric, number | null>; comparison: string };
 
 const W = 640, H = 240, PAD = { left: 60, right: 16, top: 16, bottom: 30 };
 /** Axis top = 4 × a "nice" step, so every tick label is exact (no rounded 1.125M shown as 1.1M). */
 const niceMax = (max: number) => {
+  if (!(max > 0)) return 4; // a period with no sales still draws a readable axis
   const raw = max / 4, p = 10 ** Math.floor(Math.log10(raw)), m = raw / p;
   const step = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find((s) => s >= m)! * p;
   return step * 4;
@@ -25,7 +27,7 @@ function smooth(points: [number, number][], floor: number) {
 }
 
 /**
- * Sales performance (D-128, dataviz): one series at a time (Sales ₦ or Orders, never two axes), recessive grid,
+ * Sales performance (D-128 design, live data D-148, dataviz): one series at a time (Sales ₦ or Orders, never two axes), recessive grid,
  * 2px line, crosshair + tooltip on hover or arrow keys, table view for screen readers. Client island.
  */
 export function SalesChart({ labels, sales, orders, change, comparison }: Props) {
@@ -55,7 +57,8 @@ export function SalesChart({ labels, sales, orders, change, comparison }: Props)
     }
     if (event.key === "Escape") setActive(null);
   };
-  const up = change[metric] >= 0;
+  const delta = change[metric];
+  const up = (delta ?? 0) >= 0;
 
   return (
     <div>
@@ -72,10 +75,12 @@ export function SalesChart({ labels, sales, orders, change, comparison }: Props)
       </div>
       <p className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span data-chart-total className="font-serif text-4xl font-bold text-forest-850 lining-nums">{format(total)}</span>
-        <span className={`inline-flex items-center gap-1 text-sm font-semibold ${up ? "text-forest-850" : "text-error"}`}>
-          <Icon name={up ? "trending-up" : "trending-down"} className="size-4" />{up ? "+" : ""}{change[metric]}%<span className="sr-only">{up ? " increase" : " decrease"}</span>
-        </span>
-        <span className="text-sm text-ink-700">{comparison}</span>
+        {delta !== null && <>
+          <span className={`inline-flex items-center gap-1 text-sm font-semibold ${up ? "text-forest-850" : "text-error"}`}>
+            <Icon name={up ? "trending-up" : "trending-down"} className="size-4" />{up ? "+" : ""}{delta}%<span className="sr-only">{up ? " increase" : " decrease"}</span>
+          </span>
+          <span className="text-sm text-ink-700">{comparison}</span>
+        </>}
       </p>
       <div className="relative mt-3" data-sales-chart>
         <svg viewBox={`0 0 ${W} ${H}`} className="w-full touch-none select-none focus-ring" role="img" tabIndex={0}
@@ -111,7 +116,7 @@ export function SalesChart({ labels, sales, orders, change, comparison }: Props)
         )}
       </div>
       <table className="sr-only">
-        <caption>{metric === "sales" ? "Daily sales" : "Daily orders"} (demo data)</caption>
+        <caption>{metric === "sales" ? "Daily sales" : "Daily orders"}</caption>
         <thead><tr><th scope="col">Day</th><th scope="col">{metric === "sales" ? "Sales" : "Orders"}</th></tr></thead>
         <tbody>{values.map((v, i) => <tr key={labels[i]}><th scope="row">{labels[i]}</th><td>{format(v)}</td></tr>)}</tbody>
       </table>

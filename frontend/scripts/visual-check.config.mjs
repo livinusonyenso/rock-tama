@@ -3,7 +3,7 @@ import {distributorDashboardJourneys} from "./distributor-dashboard.config.mjs";
 import {distributorAccountJourneys} from "./distributor-account.config.mjs";
 import {distributorAuthJourneys} from "./distributor-auth.config.mjs";
 import {checkoutJourneys} from "./checkout-check.config.mjs";
-import {adminJourneys} from "./admin-check.config.mjs";
+import {commerceJourneys} from "./commerce-check.config.mjs";
 // Configuration for scripts/visual-check.mjs (D-040).
 // Add a `sections` entry whenever a homepage section is implemented.
 
@@ -80,7 +80,6 @@ const config = {
     { name: "contact", path: "/contact" },
     { name: "ourStory", path: "/our-story" },
     { name: "quality", path: "/quality" },
-    { name: "admin-login", path: "/auth/admin" },
     { name: "accountLogin", path: "/account/login" },
     { name: "accountRegister", path: "/account/register" },
     { name: "checkout", path: "/checkout" },
@@ -228,6 +227,27 @@ const config = {
       ],
     },
     {
+      name: "certificates", page: "home", selector: "#certificates",
+      // Cards stack on phones: scroll through every card so each reveals and its lazy thumbnail decodes, then return.
+      actions: [
+        ...[0, 1, 2, 3].flatMap(i => [
+          { evaluate: `document.querySelectorAll('#certificates article')[${i}].scrollIntoView({block:'center',behavior:'instant'}); true` },
+          { waitFor: `(() => { const a=document.querySelectorAll('#certificates article')[${i}], img=a.querySelector('img'); return a.closest('[data-reveal]')?.dataset.reveal!=='hidden' && img.complete && img.naturalWidth>0; })()` },
+        ]),
+        { evaluate: "document.querySelector('#certificates').scrollIntoView({block:'start',behavior:'instant'}); true" },
+        { waitFor: "[...document.querySelectorAll('#certificates [data-reveal]')].every(e=>e.dataset.reveal!=='hidden' && getComputedStyle(e).opacity==='1')" },
+      ],
+      expect: [
+        { name: "four documents, each tied to a verified registered claim", js: "[...document.querySelectorAll('#certificates article')].map(a=>a.dataset.claim).join()==='nafdacRegistration,sonMancapAward2026,labAnalysisTableWater,labAnalysisRawWater'" },
+        { name: "SON award card: company, award year only (no invented day), opens the full image", js: "(() => { const a=document.querySelector('#certificates [data-claim=sonMancapAward2026]'); const t=a.textContent; return t.includes('Pillar Pole Limited') && t.includes('Award year') && t.includes('2026') && !/1 Jan/.test(t) && a.querySelector('a').getAttribute('href')==='/certificates/son-mancap-award-2026.webp' && /image, opens in a new tab/.test(a.querySelector('a').textContent); })()" },
+        { name: "NAFDAC card shows registration 01-3901L and its expiry", js: "(() => { const t=document.querySelector('#certificates [data-claim=nafdacRegistration]').textContent; return t.includes('01-3901L') && t.includes('29 May 2027') && !t.includes('A1-2462L'); })()" },
+        { name: "each card links to its published copy (PDF or image) in a new tab with an accessible name", js: "[...document.querySelectorAll('#certificates article a')].every(a=>/^\\/certificates\\/[a-z0-9-]+\\.(pdf|webp)$/.test(a.getAttribute('href')) && a.target==='_blank' && a.rel.includes('noopener') && /(PDF|image), opens in a new tab/.test(a.textContent)) && document.querySelectorAll('#certificates article a').length===4" },
+        { name: "thumbnails decoded with alt text, no private details in section text", js: "[...document.querySelectorAll('#certificates img')].every(i=>i.complete&&i.naturalWidth>0&&i.alt.length>20) && !/TIN|00110659/.test(document.querySelector('#certificates').textContent)" },
+        { name: "cards per row: 1 on phones, 2 from 640px, 4 from 1280px", js: "(() => { const c=[...document.querySelectorAll('#certificates article')].map(a=>Math.round(a.getBoundingClientRect().top)); const perRow=c.filter(t=>t===c[0]).length; return perRow===(innerWidth>=1280?4:innerWidth>=640?2:1); })()" },
+        { name: "certificate text visible without overflow; link target at least 44px", js: "[...document.querySelectorAll('#certificates h2,#certificates h3,#certificates p,#certificates dd')].every(e=>e.scrollWidth<=e.clientWidth+1) && [...document.querySelectorAll('#certificates [data-reveal]')].every(e=>getComputedStyle(e).opacity==='1') && [...document.querySelectorAll('#certificates article a')].every(a=>a.getBoundingClientRect().height>=44) && document.documentElement.scrollWidth<=innerWidth" },
+      ],
+    },
+    {
       name: "contact", page: "contact", selector: "main",
       expect: [
         { name: "Contact Us page: one h1, WhatsApp, call, email and address channels in order", js: "document.querySelectorAll('h1').length===1 && document.querySelector('main h1').textContent==='Get in Touch' && [...document.querySelectorAll('main [data-channel]')].map(e=>e.dataset.channel).join()==='whatsapp,phone,email,address' && document.querySelector('main [data-channel=address]').textContent.includes('Nanka, Anambra State, Nigeria')" },
@@ -310,10 +330,10 @@ const config = {
     ...shopReferenceJourneys(),
     ...checkoutJourneys(),
     ...checkoutPrefillJourneys(),
-    ...adminJourneys(),
     ...distributorAccountJourneys(),
     ...distributorDashboardJourneys(),
     ...distributorAuthJourneys(),
+    ...commerceJourneys(),
     // ---- /shop (F2) ----
     { name: "shop-page", page: "shop", selector: "main", viewports: ["mobile", "tablet", "desktop"] },
     { name: "product-page", page: "product", selector: "main", viewports: ["mobile", "tablet", "desktop"] },

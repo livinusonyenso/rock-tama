@@ -21,7 +21,7 @@ const stepCopy=accountCopy.register.steps;
 function errorMessage(status:number,retryAfter:string|null,register:boolean){
  if(status===429){const minutes=Math.max(1,Math.ceil(Number(retryAfter??"60")/60));return `Too many attempts. Please try again in ${minutes} minute${minutes===1?"":"s"}.`;}
  if(status===401)return "Email or password is incorrect.";
- if(status===400)return register?"Please check your details: a valid email, phone number, city and state, and a 15–128 character password.":"Enter a valid email and your password.";
+ if(status===400)return register?"Please check your details: a valid email, phone number, city and state, and a password of at least 8 characters.":"Enter a valid email and your password.";
  if(status===403)return "This page could not be verified. Reload it and try again.";
  return unavailable;
 }
@@ -85,7 +85,7 @@ export function AccountAuthForm({mode,accountType="customer",demoEnabled=false,t
   if(key==="business"&&text("cacNumber")&&!/^(RC|BN|IT)[0-9]{4,8}$/.test(code("cacNumber")))return "A CAC number starts with RC, BN or IT followed by digits, for example RC123456. Leave it empty if you are not registered.";
   if(key==="signin"){
    const length=[...(values.password??"")].length;
-   if(length<15||length>128)return "Choose a password of 15 to 128 characters.";
+   if(length<8||length>128)return "Choose a password of at least 8 characters.";
    if(values.password!==values.confirmPassword)return "The passwords do not match.";
   }
   return "";
@@ -134,7 +134,7 @@ export function AccountAuthForm({mode,accountType="customer",demoEnabled=false,t
   startTransition(async()=>{try{const result=await startDemoSession(email);if(result.ok){clearPasswords();router.push("/account/dashboard")}else setError(result.message??"Unable to open the demo.")}catch{setError("Unable to open the demo. Please try again.")}});
  }
 
- const passwordFields=<><div>{field("password","Password",register?"new-password":"current-password",{type:shown?"text":"password",max:128})}<div className="mt-2 flex items-center justify-between gap-3"><span id="password-hint" className="text-xs text-ink-500">{register?"Use 15 to 128 characters; a passphrase works well.":"Use your account password."}</span><button type="button" aria-pressed={shown} onClick={()=>setShown(v=>!v)} className="min-h-11 shrink-0 px-2 text-sm text-gold-700 underline focus-ring">{shown?"Hide":"Show"} password</button></div></div>
+ const passwordFields=<><div>{field("password","Password",register?"new-password":"current-password",{type:shown?"text":"password",max:128})}<div className="mt-2 flex items-center justify-between gap-3"><span id="password-hint" className="text-xs text-ink-500">{register?"At least 8 characters.":"Use your account password."}</span><button type="button" aria-pressed={shown} onClick={()=>setShown(v=>!v)} className="min-h-11 shrink-0 px-2 text-sm text-gold-700 underline focus-ring">{shown?"Hide":"Show"} password</button></div></div>
   {register&&field("confirmPassword","Confirm password","new-password",{type:shown?"text":"password",max:128})}</>;
 
  /** Registration sections for this account type, in order. Phones show one at a time; wider screens show all. */

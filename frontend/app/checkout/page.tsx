@@ -4,6 +4,7 @@ import type {Metadata} from "next";
 import Image from "next/image";
 import {Container} from "@/components/ui/Container";
 import {Checkout} from "@/components/shop/Checkout";
+import {commerceEnabled} from "@/lib/server/commerce-api";
 export const metadata:Metadata={title:"Checkout",description:"Review your ROCK-TAMA basket, add your delivery details and pay securely online."};
 export default function CheckoutPage(){return <main id="main" className="flex-1 bg-ivory-50">
  <section className="relative isolate overflow-hidden bg-forest-850 py-9 text-on-dark lg:py-11" aria-labelledby="checkout-heading">
@@ -15,4 +16,4 @@ export default function CheckoutPage(){return <main id="main" className="flex-1 
  <section aria-label="The ROCK-TAMA promise" className="relative isolate overflow-hidden bg-forest-850 py-8 text-on-dark"><Image src="/images/hero/waterfall-bg.webp" alt="" fill sizes="100vw" className="-z-20 object-cover object-bottom"/><div className="absolute inset-0 -z-10 bg-forest-950/90"/><Container><p className="text-center text-xs uppercase tracking-eyebrow text-gold-500">THE ROCK TAMA PROMISE</p><div className="mt-5 grid gap-5 text-center sm:grid-cols-3"><div><h2 className="font-serif text-2xl italic">Personal service</h2><p className="mt-1 text-sm">Our team reviews your requirements.</p></div><div><h2 className="font-serif text-2xl italic">Clear pricing</h2><p className="mt-1 text-sm">You see the full product total before paying.</p></div><div><h2 className="font-serif text-2xl italic">Delivery arrangements</h2><p className="mt-1 text-sm">Discuss your location and preferred timing.</p></div></div></Container></section>
  </main>}
 
-async function CustomerCheckout(){const identity=await checkoutIdentity();return <Checkout key={JSON.stringify(identity)} signedInEmail={identity?.email} initialDetails={identity?.details??(identity?{email:identity.email}:undefined)} savedDetails={!!identity?.details}/>;}
+async function CustomerCheckout(){const identity=await checkoutIdentity();return <Checkout key={JSON.stringify(identity)} commerce={commerceEnabled()} signedInEmail={identity?.email} initialDetails={identity?.details??(identity?{email:identity.email}:undefined)} savedDetails={!!identity?.details}/>;}

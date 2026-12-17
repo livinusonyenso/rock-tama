@@ -24,6 +24,8 @@ export const routes: Record<RouteKey, RouteDefinition> = {
   accountDashboardOrders: { status: "live", path: "/account/dashboard/orders" },
   accountDashboardProfile: { status: "live", path: "/account/dashboard/profile" },
   accountDashboardSupport: { status: "live", path: "/account/dashboard/support" },
+  accountDashboardStock: { status: "live", path: "/account/dashboard/stock" }, // D-145: distributor stock (commerce API)
+  accountDashboardBusiness: { status: "live", path: "/account/dashboard/business" }, // D-145: distributor business profile
   driverDashboard: { status: "live", path: "/driver" }, // D-137
   driverDeliveries: { status: "live", path: "/driver/deliveries" },
   driverProfile: { status: "live", path: "/driver/profile" },
@@ -34,6 +36,8 @@ export const routes: Record<RouteKey, RouteDefinition> = {
   terms: { status: "planned", path: "/terms" },
   privacy: { status: "planned", path: "/privacy" },
   checkout: { status: "live", path: "/checkout" }, // D-121: the cart and checkout are one page; /cart redirects here
+  orders: { status: "live", path: "/orders" }, // D-144: /orders/<number> tracking + payment (commerce API)
+  receipts: { status: "live", path: "/receipts" }, // D-144: /receipts/<number> view, PDF, PNG, WhatsApp share
 };
 
 /**

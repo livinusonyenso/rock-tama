@@ -1,0 +1,103 @@
+{
+  "status": "Owner-supplied certificates, redacted for publication (TIN, QR codes, signatures). Originals are private and git-ignored.",
+  "documents": [
+    {
+      "slug": "nafdac-registration-01-3901l",
+      "thumbnail": {
+        "path": "public/images/certificates/nafdac-registration-01-3901l.webp",
+        "width": 720,
+        "height": 1019,
+        "bytes": 38172
+      },
+      "source": "certificate/ROCK TAMA TABLE WATER CERTIFICATE.pdf",
+      "sourceSha256": "bb1376c1110c52c0bef92c9edb8facec81a9a3bc9659b00aae41e2d9e242166b",
+      "sourceBytes": 982449,
+      "pdf": {
+        "path": "public/certificates/nafdac-registration-01-3901l.pdf",
+        "pages": 2,
+        "bytes": 246135,
+        "dpi": 200,
+        "textLayer": false
+      },
+      "redacted": {
+        "1": [
+          "tin",
+          "qr",
+          "signature"
+        ],
+        "2": [
+          "tin",
+          "qr",
+          "signature"
+        ]
+      }
+    },
+    {
+      "slug": "lab-analysis-table-water-75cl-2026-11",
+      "thumbnail": {
+        "path": "public/images/certificates/lab-analysis-table-water-75cl-2026-11.webp",
+        "width": 720,
+        "height": 1018,
+        "bytes": 73990
+      },
+      "source": "certificate/ROCK TAMA TABLE WATER.pdf",
+      "sourceSha256": "f9785723ea20cf0fd7a4f91c5e54cc8b13d9338972a1b2a4f9e9947be93bc065",
+      "sourceBytes": 7645864,
+      "pdf": {
+        "path": "public/certificates/lab-analysis-table-water-75cl-2026-11.pdf",
+        "pages": 2,
+        "bytes": 685789,
+        "dpi": 200,
+        "textLayer": false
+      },
+      "redacted": {
+        "2": [
+          "signature"
+        ]
+      }
+    },
+    {
+      "slug": "lab-analysis-raw-water-2026-11",
+      "thumbnail": {
+        "path": "public/images/certificates/lab-analysis-raw-water-2026-11.webp",
+        "width": 720,
+        "height": 1018,
+        "bytes": 94500
+      },
+      "source": "certificate/ROCK TAMA RAW WATER.pdf",
+      "sourceSha256": "51466a21913d43f193b74a6fd54784efe8e1630bf0260c170d5e9f37cbd404a6",
+      "sourceBytes": 9670839,
+      "pdf": {
+        "path": "public/certificates/lab-analysis-raw-water-2026-11.pdf",
+        "pages": 2,
+        "bytes": 817353,
+        "dpi": 200,
+        "textLayer": false
+      },
+      "redacted": {
+        "2": [
+          "signature"
+        ]
+      }
+    },
+    {
+      "slug": "son-mancap-award-2026",
+      "thumbnail": {
+        "path": "public/images/certificates/son-mancap-award-2026.webp",
+        "width": 720,
+        "height": 785,
+        "bytes": 58500
+      },
+      "source": "certificate/image.png",
+      "sourceSha256": "a6e94128b25dbf9eb8d0561f97f15e2ea9addfbdc37e9cd9779663f2d438b925",
+      "sourceBytes": 1365783,
+      "image": {
+        "path": "public/certificates/son-mancap-award-2026.webp",
+        "width": 1174,
+        "height": 1280,
+        "bytes": 126642
+      },
+      "redacted": {}
+    }
+  ]
+}

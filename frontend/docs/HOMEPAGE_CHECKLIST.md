@@ -32,7 +32,7 @@ Order and reference: `docs/UI_BREAKDOWN.md` §01–09, `docs/reference/homepage-
 
 ## Missing images or business information (consolidated)
 
-Logo SVGs (header + footer light) · hero/product photography (750 ml, 1.5 L, carton) · origin landscape photo · lab reports (TDS, heavy metals, pathogens) · ISO 22000 certificate · NAFDAC A1-2462L documents · evidence for process claims (rock filtration, bottled at source, naturally protected source) · prices, pack sizes, delivery rules, payment provider · enquiry recipient + sending domain · contact details · social URLs · newsletter provider · privacy notice and other policy pages.
+Logo SVGs (header + footer light) · hero/product photography (750 ml, 1.5 L, carton) · origin landscape photo · lab reports (supplied 2026-12-10, D-142; claim review pending) · ISO 22000 certificate · NAFDAC doc (01-3901L supplied, D-142)uments · evidence for process claims (rock filtration, bottled at source, naturally protected source) · prices, pack sizes, delivery rules, payment provider · enquiry recipient + sending domain · contact details · social URLs · newsletter provider · privacy notice and other policy pages.
 
 - [x] D-101 supplied proposed horizontal header logo, stacked footer logo with ivory contrast backing, static decorative hero background; preserve carousel/content/CTAs and responsive ratios.
 - [ ] Owner/client approval of D-101 branding and comparison screenshots; light-colour footer logo for direct green placement still needed. Verification details: hero-brand-integration report. No baseline promotion.
@@ -43,3 +43,6 @@ Logo SVGs (header + footer light) · hero/product photography (750 ml, 1.5 L, ca
 
 - [x] D-107 four range image galleries,16images, stationary text/actions, responsive fixed media boxes, keyboard/swipe/reduced motion/no-JS, offscreen pause.750ml alternative explicitly marked as proposed packaging.
 - [ ] Owner/client visual approval of D-107 snapshots and printed packaging quantities/claims; source artwork is not evidence.
+
+- [x] D-142 Certificates section: NAFDAC 01-3901L + two lab Certificates of Analysis, redacted image-only PDFs and thumbnails, verified claims, expiry gate. 91/91 visual/interaction checks at seven widths; PDFs served 200 `application/pdf`.
+- [ ] Owner visual approval of the Certificates section (no baseline yet) and review of which existing lab claims the reports support.

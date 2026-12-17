@@ -22,6 +22,18 @@ export function resolveHref(key: RouteKey): string | null {
   return null;
 }
 
+/** One order's tracking and payment page (D-144). */
+export const orderHref = (orderNumber: string) => `${resolveHref("orders") ?? "/orders"}/${encodeURIComponent(orderNumber)}`;
+
+/**
+ * One receipt's page (D-144). Access for people who are not signed in: `t`, the shareable receipt token, or
+ * `order`, the order number whose guest token this browser holds (the token itself never enters the URL).
+ */
+export function receiptHref(receiptNumber: string, access: { t?: string; order?: string } = {}) {
+  const query = new URLSearchParams(Object.entries(access).filter((entry): entry is [string, string] => Boolean(entry[1]))).toString();
+  return `${resolveHref("receipts") ?? "/receipts"}/${encodeURIComponent(receiptNumber)}${query ? `?${query}` : ""}`;
+}
+
 /** A product's page, via the route registry (null for products without a live page). */
 export function productHref(product: Product): string | null {
   return product.route ? resolveHref(product.route) : null;
