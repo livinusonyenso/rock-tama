@@ -447,3 +447,11 @@ PostgreSQL, Docker Compose, ECR and deployment require separate owner approval a
 - **Not guaranteed:** a driver covering the state may still be busy, offline or too far, so a paid order can still wait for a driver; it can no longer be paid for in a state with no driver at all.
 - **Local data:** the owner's 50 drivers in `backend/scripts/local-demo-drivers.mjs` are the only drivers. The 8 older `@example.test` drivers (including `driver.demo@example.test`) were taken offline, their open orders declined back to matching, and their accounts suspended through the admin API (audited); the seeds no longer create `driver.demo`. Browser checks sign in as `emeka.ugwu@yopmail.com`. Orderable states locally: Abia, Anambra, Bayelsa, Enugu, FCT, Imo, Jigawa, Kano, Lagos, Nasarawa, Niger, Ogun, Oyo, Rivers; the other 23 get the support message.
 - **Left for an admin:** RT-ORD-20261217-A8FVDY (Kaduna) was paid before this rule and no driver serves Kaduna: cancel/refund it or add Kaduna to a driver.
+
+## D-153 — Simple passwords: at least 8 characters
+
+**APPROVED 2026-12-17 (owner: "fix Choose a password of 15 to 128 characters. make it simple").**
+
+- **Rule:** new passwords need 8 to 128 characters and nothing else (no symbols or mixed-case rules); was 15 to 128. One constant, `MIN_PASSWORD` in `backend/src/auth/validation.mjs`, used for every account type; the registration form (`components/account/AccountAuthForm.tsx`) checks the same and says "At least 8 characters." Existing passwords keep working; sign-in still accepts any non-empty password.
+- **Trade-off:** shorter passwords are easier to guess. Protection stays the same: failed sign-ins are rate limited per account and address, and passwords are hashed with the existing scheme.
+

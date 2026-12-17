@@ -36,7 +36,7 @@ Example registration body
 }
 ```
 
-Registration requires exactly these seven fields: a 15–128 character password, a name of 1–100 characters, a company of 1–150 characters, a phone number matching checkout's rule (`+`, digits, spaces, brackets and hyphens, 7–20 characters, whitespace collapsed), a city and state of 2–80 characters, and `consent: true`. Email is trimmed, lowercased and limited to 254 characters. Passwords are preserved exactly. `consented_at` is recorded as the database time; `confirmPassword` is checked in the browser only and never sent.
+Registration requires exactly these seven fields: an 8–128 character password (D-153; was 15), a name of 1–100 characters, a company of 1–150 characters, a phone number matching checkout's rule (`+`, digits, spaces, brackets and hyphens, 7–20 characters, whitespace collapsed), a city and state of 2–80 characters, and `consent: true`. Email is trimmed, lowercased and limited to 254 characters. Passwords are preserved exactly. `consented_at` is recorded as the database time; `confirmPassword` is checked in the browser only and never sent.
 
 Example `GET /me` or login response for a pending account
 
