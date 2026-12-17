@@ -249,6 +249,13 @@ function adminJourneys(placeOrder) {
       expect: [{ name: "lookup by order number opens that order with payments and audit trail", js: "!!document.querySelector('#payments-heading') && !!document.querySelector('#audit-heading') && !!document.querySelector('[data-admin-total]')" }],
     },
     {
+      // Needs a local delivered order (a driver finishes a delivery with the customer's code).
+      ...base, name: "commerce-admin-delivered-tracker",
+      actions: [{ clearCookies: true }, ...login, { navigate: "/admin/orders?status=delivered" }, { waitFor: "!!document.querySelector('[data-order-row]')" },
+        { evaluate: "location.href='/admin/orders/'+document.querySelector('[data-order-row]').dataset.orderRow;true" }, { waitFor: "!!document.querySelector('[data-order-tracker=delivered]')" }],
+      expect: [{ name: "a delivered order shows every step done with a tick, Delivered included, and no current step", js: "(()=>{const s=[...document.querySelectorAll('[data-order-tracker=delivered] [data-step]')];return s.length===8 && s.every(e=>e.dataset.state==='done' && e.textContent.includes('✓')) && !document.querySelector('[data-order-tracker] [aria-current]')})()" }],
+    },
+    {
       ...base, page: "checkout", name: "commerce-admin-transfer-wrong-amount",
       actions: [{ clearCookies: true }, ...guestTransfer, ...login, ...openTransferOrder,
         { type: { selector: "[data-transfer-review] input[name=amount]", text: "100" } }, { type: { selector: "[data-transfer-review] input[name=bankReference]", text: "TEST-WRONG-1" } },

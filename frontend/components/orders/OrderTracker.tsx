@@ -14,7 +14,7 @@ const steps: { status: OrderStatus; label: string }[] = [
 
 const timeFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" });
 
-/** Server Component: an ordered list with the current step marked; times come from the order's own timeline. */
+/** Server Component: an ordered list with the current step marked (all done once delivered); times come from the order's own timeline. */
 export function OrderTracker({ order }: { order: CustomerOrder }) {
   if (order.status === "cancelled") {
     return (
@@ -23,7 +23,8 @@ export function OrderTracker({ order }: { order: CustomerOrder }) {
       </p>
     );
   }
-  const current = steps.findIndex((step) => step.status === order.status);
+  // Delivered is the end of the journey: every step, including the last, is complete rather than "current".
+  const current = order.status === "delivered" ? steps.length : steps.findIndex((step) => step.status === order.status);
   const reachedAt = new Map(order.timeline.map((event) => [event.to, event.at]));
   reachedAt.set("received", order.createdAt);
   return (
