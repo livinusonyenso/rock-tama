@@ -272,6 +272,20 @@ function adminJourneys(placeOrder) {
       ],
     },
     {
+      // D-151: needs a local order waiting for a driver (pay for an order when no free driver serves its state).
+      ...base, name: "commerce-admin-driver-picker", viewports: ["desktop"],
+      actions: [{ clearCookies: true }, ...login, { navigate: "/admin/orders?status=awaiting_driver" }, { waitFor: "!!document.querySelector('[data-order-row]')" },
+        { evaluate: "location.href='/admin/orders/'+document.querySelector('[data-order-row]').dataset.orderRow;true" }, { waitFor: "!!document.querySelector('[data-driver-picker]')" },
+        { waitFor: "[...document.querySelectorAll('[data-driver-picker] button[type=submit]')].every(b=>!b.disabled)" },
+        { evaluate: "(()=>{const rows=[...document.querySelectorAll('[data-driver-picker] [data-driver-state]')];sessionStorage.setItem('picker',JSON.stringify({total:rows.length,eligible:rows.filter(r=>r.dataset.driverState==='eligible').length,offline:rows.filter(r=>r.dataset.driverState==='offline').length,unable:rows.filter(r=>r.dataset.driverState==='unable').length,offlineNote:[...document.querySelectorAll('[data-driver-state=offline]')].every(r=>/Offline: call [+]?[0-9 ]+ before assigning/.test(r.textContent)),reasons:[...document.querySelectorAll('[data-driver-state=unable]')].every(r=>/Offline|Busy|Carries|too small|serve|km from pickup/.test(r.textContent))}));return true})()" },
+        { evaluate: "(()=>{const b=document.querySelector('[data-driver-picker] [data-driver-state=eligible] button[type=submit],[data-driver-picker] [data-driver-state=offline] button[type=submit]');sessionStorage.setItem('assigned',b?'yes':'none');b?.click();return true})()" },
+        { waitFor: "sessionStorage.getItem('assigned')==='none' || document.querySelector('[data-admin-order]')?.dataset.orderStatus==='driver_assigned'", timeout: 30000 }],
+      expect: [
+        { name: "the plain driver dropdown is gone; the picker lists drivers with Assign buttons or reasons", js: "(()=>{const p=JSON.parse(sessionStorage.getItem('picker'));return !document.querySelector('select[name=driverId]') && p.total>0 && p.total===p.eligible+p.offline+p.unable && p.offlineNote && p.reasons})()" },
+        { name: "assigning a driver from the picker moves the order to Driver assigned (when one could be assigned)", js: "sessionStorage.getItem('assigned')==='none' || (document.querySelector('[data-admin-order]').dataset.orderStatus==='driver_assigned' && /delivery\.assign/.test(document.querySelector('#audit-heading').parentElement.textContent))" },
+      ],
+    },
+    {
       ...base, name: "commerce-admin-finance",
       actions: [{ clearCookies: true }, ...login, { navigate: "/admin/finance" }, { waitFor: "!!document.querySelector('[data-reconciliation]')" }],
       expect: [

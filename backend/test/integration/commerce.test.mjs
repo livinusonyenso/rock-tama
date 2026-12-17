@@ -470,6 +470,32 @@ test("commerce: checkout, payment, receipts, stock, matching, delivery, tenancy 
     for (const who of [customer, distributor, driver]) assert.equal((await api("/admin/notifications", { as: who })).status, 403);
   });
 
+  await t.test("admin driver picker: reasons, offline drivers can be assigned by an admin only", async () => {
+    const picker = async () => (await api(`/admin/orders/${unassigned.number}/drivers`, { as: admin })).body;
+    let options = await picker();
+    assert.equal(options.order.canAssign, true);
+    let entry = options.drivers.find((d) => d.id === driver.id);
+    // The driver is still on the earlier queued order (limit 1): busy, and not assignable even by an admin.
+    assert.deepEqual([entry.eligible, entry.assignable, entry.problem.code], [false, false, "busy"]);
+    assert.equal((await api(`/admin/orders/${unassigned.number}/assign`, { method: "POST", as: admin, body: { driverId: driver.id } })).body.error.code, "driver_unavailable");
+
+    await migrator.query("UPDATE commerce.drivers SET max_active_orders = 2 WHERE user_id = $1", [driver.id]);
+    await api("/driver/availability", { method: "POST", as: driver, body: { online: false } });
+    options = await picker();
+    entry = options.drivers.find((d) => d.id === driver.id);
+    assert.deepEqual([entry.eligible, entry.assignable, entry.problem.code, entry.phone], [false, true, "offline", "+234 803 000 0000"]);
+    assert.ok(entry.score > 0 && entry.distanceKm !== null);
+    for (const who of [customer, distributor, driver]) assert.equal((await api(`/admin/orders/${unassigned.number}/drivers`, { as: who })).status, 403);
+
+    const assigned = await api(`/admin/orders/${unassigned.number}/assign`, { method: "POST", as: admin, body: { driverId: driver.id } });
+    assert.equal(assigned.status, 200, JSON.stringify(assigned.body));
+    const order = (await api(`/admin/orders/${unassigned.number}`, { as: admin })).body.order;
+    assert.equal(order.status, "driver_assigned");
+    assert.ok(order.audit.some((row) => row.action === "delivery.assign" && row.detail.offline === true));
+    assert.equal((await picker()).order.canAssign, false);
+    assert.equal((await api(`/admin/orders/RT-ORD-20990101-NOPE00/drivers`, { as: admin })).status, 404);
+  });
+
   await t.test("suspension ends sessions and blocks access", async () => {
     const result = await api(`/admin/users/${driver.id}/status`, { method: "POST", as: admin, body: { status: "suspended", reason: "test suspension" } });
     assert.equal(result.body.user.previousStatus, "approved");

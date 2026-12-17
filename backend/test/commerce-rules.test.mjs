@@ -6,7 +6,7 @@ import { commission, deliveryFee, normaliseLines, priceLines } from "../src/comm
 import { canTransition, driverAvailability, ORDER_STATUSES, sourcesOf } from "../src/commerce/status.mjs";
 import { settingValidators } from "../src/commerce/settings.mjs";
 import { gatewayConfig, validWebhookSignature } from "../src/payments/gateway.mjs";
-import { haversineKm, rankDrivers, scoreDriver, vehicleFit } from "../src/logistics/scoring.mjs";
+import { driverProblem, haversineKm, rankDrivers, scoreDriver, vehicleFit } from "../src/logistics/scoring.mjs";
 import { createAdapters } from "../src/worker.mjs";
 import { renderEmail } from "../src/commerce/email-templates.mjs";
 import { assignmentProblem } from "../src/commerce/assignment.mjs";
@@ -232,4 +232,23 @@ test("the storefront's state picker sends exactly the canonical state names (D-1
   const values = labels.map((label) => (label === "FCT (Abuja)" ? "FCT" : label));
   assert.deepEqual([...values].sort(), [...NIGERIAN_STATES].sort());
   for (const value of values) assert.equal(canonicalState(value), value);
+});
+
+test("each ineligible driver gets one plain reason; only admins may pass over 'offline' (D-151)", () => {
+  assert.equal(driverProblem(driver({}), order, matching), null);
+  assert.deepEqual(driverProblem(driver({ online: false }), order, matching), { code: "offline" });
+  assert.deepEqual(driverProblem(driver({ activeOrders: "1" }), order, matching), { code: "busy", activeOrders: 1, maxActiveOrders: 1 });
+  assert.deepEqual(driverProblem(driver({ capacityUnits: 10 }), order, matching), { code: "capacity", capacityUnits: 10, loadUnits: 20 });
+  assert.deepEqual(driverProblem(driver({ vehicleType: "motorcycle" }), order, matching), { code: "vehicle", vehicleType: "motorcycle", loadUnits: 20 });
+  assert.deepEqual(driverProblem(driver({ serviceStates: ["Lagos"] }), order, matching), { code: "service_area", deliveryState: "Anambra" });
+  assert.equal(driverProblem(driver({ lat: 9.0, lng: 7.5 }), order, matching).code, "too_far");
+
+  // Offline is the only rule an admin may pass over; every other rule still applies to an offline driver.
+  assert.equal(driverProblem(driver({ online: false }), order, matching, { allowOffline: true }), null);
+  assert.ok(scoreDriver(driver({ online: false }), order, matching, { allowOffline: true }).score > 0);
+  for (const overrides of [{ activeOrders: 1 }, { capacityUnits: 10 }, { vehicleType: "motorcycle" }, { serviceStates: ["Lagos"] }, { lat: 9.0, lng: 7.5 }]) {
+    assert.equal(scoreDriver(driver({ online: false, ...overrides }), order, matching, { allowOffline: true }), null, JSON.stringify(overrides));
+  }
+  // Automatic matching never picks an offline driver.
+  assert.deepEqual(rankDrivers([driver({ online: false })], order, matching), []);
 });

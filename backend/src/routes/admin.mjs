@@ -9,7 +9,7 @@ import { NOTIFICATION_CHANNELS } from "../commerce/notify.mjs";
 import { applyVerification } from "../commerce/payments.mjs";
 import { SETTING_KEYS, getSettings, updateSetting } from "../commerce/settings.mjs";
 import { DRIVER_ACTIVE_STATUSES, ORDER_STATUSES, STATUS_LABELS, driverAvailability } from "../commerce/status.mjs";
-import { assignManually, resetDeliveryCode, tryMatch } from "../logistics/allocation.mjs";
+import { assignManually, driverOptions, resetDeliveryCode, tryMatch } from "../logistics/allocation.mjs";
 import { actorOf } from "./guards.mjs";
 
 const ROLES = ["customer", "driver", "distributor", "admin"];
@@ -151,6 +151,12 @@ export function adminRouter({ db, guards, context }) {
       nextAttemptAt: row.status === "pending" ? row.next_attempt_at : null, sentAt: row.sent_at, providerMessageId: row.provider_message_id,
       createdAt: row.created_at, orderNumber: row.order_number, address: row.address, recipientRole: row.recipient_role ?? "guest",
     })), rows[0]?.total ?? 0, page));
+  }));
+
+  // D-151: drivers for the admin picker, each eligible, assignable after contact (offline) or not, with the reason.
+  router.get("/orders/:number/drivers", route(async (request, response) => {
+    if (!ORDER_NUMBER.test(request.params.number)) throw notFound("Order");
+    response.json(await driverOptions(db, request.params.number));
   }));
 
   router.post("/orders/:number/assign", ...json(), route(async (request, response) => {

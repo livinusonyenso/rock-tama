@@ -3,14 +3,15 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { assignDriver, cancelOrder, rejectTransfer, rematchOrder, resetDeliveryCode, resolveReview, verifyTransfer } from "@/app/admin/console-actions";
+import { cancelOrder, rejectTransfer, rematchOrder, resetDeliveryCode, resolveReview, verifyTransfer } from "@/app/admin/console-actions";
 import { AdminLoading } from "@/components/admin/AdminLoading";
 import { AdminShell } from "@/components/admin/AdminShell";
+import { DriverPicker } from "@/components/admin/DriverPicker";
 import { ApiError, card, input, money, PageTitle, when } from "@/components/admin/console-ui";
 import { OrderTracker } from "@/components/orders/OrderTracker";
 import { ActionForm } from "@/components/ui/ActionForm";
 import { requireLiveAdmin } from "@/lib/server/admin-console";
-import { commerceCall, isOrderNumber, type AdminOrder, type Logistics } from "@/lib/server/commerce-api";
+import { commerceCall, isOrderNumber, type AdminOrder, type DriverOptions } from "@/lib/server/commerce-api";
 import { receiptHref } from "@/lib/navigation";
 
 export const metadata: Metadata = { title: "Order · Admin", robots: { index: false, follow: false } };
@@ -33,11 +34,11 @@ async function Detail({ params }: Props) {
   const admin = await requireLiveAdmin();
   const { number } = await params;
   if (!isOrderNumber(number)) notFound();
-  const [result, logistics] = await Promise.all([commerceCall<{ order: AdminOrder }>(`/admin/orders/${number}`), commerceCall<Logistics>("/admin/logistics")]);
+  const result = await commerceCall<{ order: AdminOrder }>(`/admin/orders/${number}`);
   if (!result.ok && result.status === 404) notFound();
   if (!result.ok) return <AdminShell current="/admin/orders" adminName={admin.name}><ApiError message={result.error.message} /></AdminShell>;
   const o = result.data.order;
-  const drivers = logistics.ok ? logistics.data.drivers.filter((d) => d.accountStatus === "approved") : [];
+  const driverOptions = o.status === "awaiting_driver" ? await commerceCall<DriverOptions>(`/admin/orders/${number}/drivers`) : null;
   const transfers = o.payments.filter((p) => p.provider === "bank_transfer" && p.status === "pending");
 
   return (
@@ -78,13 +79,7 @@ async function Detail({ params }: Props) {
           <h2 id="actions-heading" className="font-serif text-xl font-bold text-forest-850">Delivery and order actions</h2>
           <div className="mt-3 grid gap-4 lg:grid-cols-2">
             {o.status === "awaiting_driver" && <ActionForm key="rematch" action={rematchOrder.bind(null, o.orderNumber)} submitLabel="Run driver matching now"><></></ActionForm>}
-            {(o.status === "awaiting_driver" || o.status === "processing") && (
-              <ActionForm key="assign" action={assignDriver.bind(null, o.orderNumber)} submitLabel="Assign driver" className="grid gap-2">
-                <label className="grid gap-1 text-sm font-semibold">Driver
-                  <select name="driverId" required className={input}><option value="">Choose…</option>{drivers.map((d) => <option key={d.id} value={d.id}>{d.name} · {d.availability} · {d.capacityUnits} units</option>)}</select>
-                </label>
-              </ActionForm>
-            )}
+            {driverOptions && (driverOptions.ok ? driverOptions.data.order.canAssign && <DriverPicker options={driverOptions.data} /> : <ApiError message={driverOptions.error.message} />)}
             {(o.status === "driver_assigned" || o.status === "picking_up" || o.status === "out_for_delivery") && (
               <ActionForm key="reset" action={resetDeliveryCode.bind(null, o.orderNumber)} submitLabel="Issue a new delivery code"><p className="text-sm text-ink-700">{o.deliveryCodeLocked ? "The code is locked after too many wrong attempts." : "Use if the customer lost the code or it may be compromised."}</p></ActionForm>
             )}

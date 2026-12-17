@@ -7,6 +7,7 @@
 // Refuses any API that is not on this machine.
 import { parseArgs } from "node:util";
 import { regionalDemoDistributors } from "./local-demo-distributors.mjs";
+import { regionalDemoDrivers } from "./local-demo-drivers.mjs";
 
 const { values } = parseArgs({ options: { api: { type: "string", default: "http://127.0.0.1:4000" }, origin: { type: "string", default: "http://localhost:3000" } } });
 const api = new URL(values.api);
@@ -61,3 +62,13 @@ const driver = await signIn("driver.demo@example.test");
 await call(driver, "PUT", "/driver/profile", { vehicleDetails: "White van (demo)", vehicleRegistration: "DEM0001", capacityUnits: 200, serviceStates: ["Enugu", "Anambra", "Lagos"] });
 await call(driver, "POST", "/driver/availability", { online: true, lat: 6.45, lng: 7.5 });
 console.log("Driver: van, 200 units, online near Enugu.");
+
+// D-151: regional demo drivers (accounts from seed-local-demo-accounts.mjs --approve). One is left offline so the
+// admin picker shows the "offline: contact the driver" case.
+for (const demo of regionalDemoDrivers) {
+  const cookie = await signIn(demo.email);
+  await call(cookie, "PUT", "/driver/profile", { vehicleDetails: `${demo.vehicleType} (demo)`, vehicleRegistration: demo.plate, capacityUnits: demo.capacityUnits, serviceStates: demo.serviceStates });
+  // Records the location either way; only going online starts matching, so the offline driver is never auto-assigned.
+  await call(cookie, "POST", "/driver/availability", { online: demo.online, lat: demo.lat, lng: demo.lng });
+  console.log(`Driver: ${demo.name} (${demo.vehicleType}, ${demo.capacityUnits} units, ${demo.serviceStates.join("/")}) ${demo.online ? "online" : "offline"}.`);
+}

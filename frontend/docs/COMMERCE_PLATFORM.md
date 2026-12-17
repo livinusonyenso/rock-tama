@@ -104,6 +104,9 @@ vehicle fit (1 for the right size, −0.2 per size larger) and service area (1 e
 The default weights are 0.45 / 0.2 / 0.15 / 0.1 / 0.1, editable in `PUT /admin/settings/matching`. ETA = distance to
 pickup + pickup to drop-off at a per-vehicle speed. Ties go to the nearer driver.
 Assignment re-checks eligibility under the driver's row lock, so a driver can never exceed their limit.
+**Admin picker (D-151):** `GET /admin/orders/:number/drivers` returns every candidate with the same rules and a reason
+(`offline`, `busy`, `capacity`, `vehicle`, `service_area`, `too_far`). An admin may assign an offline driver after
+contacting them (all other rules still apply; audited `offline: true`); matching and distributors use online drivers only.
 **No driver:** the order stays `awaiting_driver`, the attempt is counted, the next retry follows `retrySeconds`
 (60 s, 2, 5, 10, 15 min, then every 15 min), the distributor and admins are notified once, and an admin (any
 eligible driver) or the distributor (own drivers) can assign manually.

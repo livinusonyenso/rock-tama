@@ -1,7 +1,7 @@
 /**
  * Driver matching score (D-143). Pure and deterministic so it can be unit tested and explained.
  *
- * A driver is eligible only if they are online, below their active-order limit, have the capacity and a
+ * A driver is eligible only if they are online (an admin may assign an offline driver, D-151), below their active-order limit, have the capacity and a
  * suitable vehicle for the load, serve the delivery state (or list no states, meaning anywhere) and are within
  * maxDistanceKm of the pickup when both locations are known. Eligible drivers get a weighted score in [0, 1]
  * from distance to pickup, current workload, capacity fit, vehicle fit and explicit service-area match.
@@ -39,21 +39,34 @@ export function haversineKm(a, b) {
 const sameState = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /**
+ * Why a driver cannot take this order, or null when they can (D-151). Codes: offline, busy, capacity, vehicle,
+ * service_area, too_far. `allowOffline` is for an admin assigning by hand after contacting the driver: every
+ * other rule still applies, measured from the driver's last known location.
+ */
+export function driverProblem(driver, order, config, { allowOffline = false } = {}) {
+  if (!driver.online && !allowOffline) return { code: "offline" };
+  if (Number(driver.activeOrders) >= driver.maxActiveOrders) return { code: "busy", activeOrders: Number(driver.activeOrders), maxActiveOrders: driver.maxActiveOrders };
+  if (driver.capacityUnits < order.loadUnits) return { code: "capacity", capacityUnits: driver.capacityUnits, loadUnits: order.loadUnits };
+  if (vehicleFit(driver.vehicleType, order.loadUnits) === 0) return { code: "vehicle", vehicleType: driver.vehicleType ?? null, loadUnits: order.loadUnits };
+  if (driver.serviceStates.length > 0 && !driver.serviceStates.some((entry) => sameState(entry, order.deliveryState))) {
+    return { code: "service_area", deliveryState: order.deliveryState };
+  }
+  const toPickup = haversineKm(driver, order.pickup);
+  if (toPickup != null && toPickup > config.maxDistanceKm) return { code: "too_far", distanceKm: Math.round(toPickup * 10) / 10, maxDistanceKm: config.maxDistanceKm };
+  return null;
+}
+
+/**
  * driver: { userId, online, vehicleType, capacityUnits, maxActiveOrders, activeOrders, serviceStates, lat, lng }
  * order:  { loadUnits, deliveryState, pickup: {lat,lng}, destination: {lat,lng} }
- * Returns null when ineligible, else { userId, score, distanceKm, etaMinutes, reasons }.
+ * Returns null when ineligible (see driverProblem), else { userId, score, distanceKm, etaMinutes, reasons }.
  */
-export function scoreDriver(driver, order, config) {
+export function scoreDriver(driver, order, config, options = {}) {
+  if (driverProblem(driver, order, config, options)) return null;
   const weights = config.weights;
-  if (!driver.online || driver.activeOrders >= driver.maxActiveOrders) return null;
-  if (driver.capacityUnits < order.loadUnits) return null;
   const vehicle = vehicleFit(driver.vehicleType, order.loadUnits);
-  if (vehicle === 0) return null;
   const explicitArea = driver.serviceStates.some((entry) => sameState(entry, order.deliveryState));
-  if (driver.serviceStates.length > 0 && !explicitArea) return null;
-
   const toPickup = haversineKm(driver, order.pickup);
-  if (toPickup != null && toPickup > config.maxDistanceKm) return null;
   const pickupToDrop = haversineKm(order.pickup, order.destination);
 
   const parts = {

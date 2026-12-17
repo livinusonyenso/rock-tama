@@ -342,3 +342,19 @@ export type Logistics = {
   active: { orderNumber: string; status: OrderStatus; statusLabel: string; deliveryCity: string; driverName: string; assignedAt: string }[];
 };
 export type AdminProduct = { id: string; name: string; detail: string; category: "bottle" | "pack" | "carton"; size_ml: number; bottles_per_unit: number; load_units: number; price_kobo: number | null; image_path: string | null; active: boolean };
+/** GET /admin/orders/:number/drivers (D-151): every driver for the admin picker, with the reason when they cannot take it. */
+export type DriverProblem =
+  | { code: "offline" }
+  | { code: "busy"; activeOrders: number; maxActiveOrders: number }
+  | { code: "capacity"; capacityUnits: number; loadUnits: number }
+  | { code: "vehicle"; vehicleType: string | null; loadUnits: number }
+  | { code: "service_area"; deliveryState: string }
+  | { code: "too_far"; distanceKm: number; maxDistanceKm: number };
+export type DriverOption = {
+  id: string; name: string; phone: string | null; vehicleType: string | null; capacityUnits: number; activeOrders: number; maxActiveOrders: number;
+  online: boolean; managedBy: "platform" | "distributor";
+  /** Matching would pick them. */ eligible: boolean;
+  /** An admin may assign them: eligible, or only offline (contact them first). */ assignable: boolean;
+  problem: DriverProblem | null; score: number | null; distanceKm: number | null; etaMinutes: number | null;
+};
+export type DriverOptions = { order: { orderNumber: string; status: OrderStatus; loadUnits: number; deliveryState: string; canAssign: boolean }; drivers: DriverOption[] };

@@ -6,7 +6,7 @@ import { notify, notifyAdmins } from "../commerce/notify.mjs";
 import { lockOrder, notifyCustomerStatus, transitionOrder } from "../commerce/orders.mjs";
 import { getSettings } from "../commerce/settings.mjs";
 import { DRIVER_ACTIVE_STATUSES } from "../commerce/status.mjs";
-import { rankDrivers, scoreDriver } from "./scoring.mjs";
+import { driverProblem, rankDrivers, scoreDriver } from "./scoring.mjs";
 
 const MAX_OTP_FAILURES = 5;
 
@@ -21,7 +21,7 @@ export async function openDelivery(tx, orderId) {
  */
 async function candidates(tx, distributorId, onlyDriverId = null) {
   const { rows } = await tx.query(
-    `SELECT dr.user_id, dr.online, dr.capacity_units, dr.max_active_orders, dr.service_states, dr.lat, dr.lng, dr.distributor_id, u.vehicle_type,
+    `SELECT dr.user_id, dr.online, dr.capacity_units, dr.max_active_orders, dr.service_states, dr.lat, dr.lng, dr.distributor_id, u.vehicle_type, u.name, u.phone,
             (SELECT count(*) FROM commerce.deliveries AS dl JOIN commerce.orders AS o ON o.id = dl.order_id
              WHERE dl.driver_id = dr.user_id AND o.status = ANY($2::text[])) AS active_orders
      FROM commerce.drivers AS dr
@@ -32,7 +32,7 @@ async function candidates(tx, distributorId, onlyDriverId = null) {
   return rows.map((row) => ({
     userId: row.user_id, online: row.online, vehicleType: row.vehicle_type, capacityUnits: row.capacity_units,
     maxActiveOrders: row.max_active_orders, activeOrders: row.active_orders, serviceStates: row.service_states,
-    lat: row.lat, lng: row.lng, distributorId: row.distributor_id,
+    lat: row.lat, lng: row.lng, distributorId: row.distributor_id, name: row.name, phone: row.phone,
   }));
 }
 
@@ -61,11 +61,11 @@ async function lockOrderForMatching(tx, orderId) {
  * Assigns `driverId` after re-checking eligibility under the driver's row lock. Concurrent assignments of the
  * same driver serialise on that lock, so a driver can never exceed max_active_orders.
  */
-async function assign(tx, order, driverId, actor, { manual }) {
+async function assign(tx, order, driverId, actor, { manual, allowOffline = false }) {
   await tx.query("SELECT 1 FROM commerce.drivers WHERE user_id = $1 FOR UPDATE", [driverId]);
   const settings = await getSettings(tx, ["matching"]);
   const [driver] = await candidates(tx, order.distributor_id, driverId);
-  const scored = driver && scoreDriver(driver, matchInput(order), settings.matching);
+  const scored = driver && scoreDriver(driver, matchInput(order), settings.matching, { allowOffline });
   if (!scored) return null;
   await tx.query(
     `UPDATE commerce.deliveries SET driver_id = $2, assigned_at = statement_timestamp(), assigned_by = $3, match_score = $4
@@ -140,11 +140,49 @@ export async function assignManually(db, { actor, orderNumber, driverId, distrib
       const owned = await tx.query("SELECT 1 FROM commerce.drivers WHERE user_id = $1 AND distributor_id = $2", [driverId, distributorId]);
       if (owned.rowCount === 0) throw new HttpError(403, "driver_not_owned", "You can only assign your own drivers.");
     }
-    const scored = await assign(tx, order, driverId, actor, { manual: true });
-    if (!scored) throw new HttpError(409, "driver_unavailable", "That driver is offline, busy, or unsuitable for this order.");
-    await audit(tx, actor, "delivery.assign", "order", order.order_number, { driverId, score: scored.score });
+    // D-151: an admin may assign an offline driver they have contacted; distributors assign online drivers only.
+    const allowOffline = actor.role === "admin";
+    const [driver] = await candidates(tx, order.distributor_id, driverId);
+    const scored = await assign(tx, order, driverId, actor, { manual: true, allowOffline });
+    if (!scored) throw new HttpError(409, "driver_unavailable", allowOffline ? "That driver is busy or unsuitable for this order." : "That driver is offline, busy, or unsuitable for this order.");
+    await audit(tx, actor, "delivery.assign", "order", order.order_number, { driverId, score: scored.score, offline: driver ? !driver.online : null });
     return scored;
   });
+}
+
+/**
+ * Every driver who could serve this order's distributor, for the admin picker (D-151): eligible drivers first
+ * (best score first), then offline drivers an admin may still assign after contacting them, then the rest,
+ * each with the reason. Uses the same rules as automatic matching and assignment.
+ */
+export async function driverOptions(db, orderNumber) {
+  const { rows: [order] } = await db.query(
+    `SELECT o.id, o.order_number, o.status, o.distributor_id, o.load_units, o.delivery_state, o.delivery_lat, o.delivery_lng, d.pickup_lat, d.pickup_lng, dl.driver_id
+     FROM commerce.orders AS o JOIN commerce.distributors AS d ON d.user_id = o.distributor_id
+     LEFT JOIN commerce.deliveries AS dl ON dl.order_id = o.id WHERE o.order_number = $1`,
+    [orderNumber],
+  );
+  if (!order) throw new HttpError(404, "not_found", "Order not found.");
+  const { matching } = await getSettings(db, ["matching"]);
+  const input = matchInput(order);
+  const drivers = (await candidates(db, order.distributor_id)).map((driver) => {
+    const problem = driverProblem(driver, input, matching);
+    const scored = scoreDriver(driver, input, matching, { allowOffline: true });
+    const assignable = Boolean(scored);
+    return {
+      id: driver.userId, name: driver.name, phone: driver.phone, vehicleType: driver.vehicleType, capacityUnits: driver.capacityUnits,
+      activeOrders: Number(driver.activeOrders), maxActiveOrders: driver.maxActiveOrders, online: driver.online,
+      managedBy: driver.distributorId ? "distributor" : "platform",
+      eligible: !problem, assignable, problem: problem ?? null,
+      score: scored?.score ?? null, distanceKm: scored?.distanceKm ?? null, etaMinutes: scored?.etaMinutes ?? null,
+    };
+  });
+  const rank = (entry) => (entry.eligible ? 0 : entry.assignable ? 1 : 2);
+  drivers.sort((a, b) => rank(a) - rank(b) || (b.score ?? -1) - (a.score ?? -1) || a.name.localeCompare(b.name));
+  return {
+    order: { orderNumber: order.order_number, status: order.status, loadUnits: order.load_units, deliveryState: order.delivery_state, canAssign: order.status === "awaiting_driver" && !order.driver_id },
+    drivers,
+  };
 }
 
 async function lockDriverOrder(tx, driverId, orderNumber) {

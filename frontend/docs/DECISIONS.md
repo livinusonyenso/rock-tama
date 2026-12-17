@@ -428,3 +428,14 @@ PostgreSQL, Docker Compose, ECR and deployment require separate owner approval a
 - **Local demo data:** four regional demo distributors (`backend/scripts/local-demo-distributors.mjs`: Lagos, Abuja/FCT, Port Harcourt, Kano) created by `seed-local-demo-accounts.mjs --approve` and stocked by `seed-local-commerce.mjs`. With the Enugu demo they cover 31 states + FCT; Adamawa, Borno, Ebonyi, Gombe, Taraba and Yobe are left uncovered to show the support path. Only the Enugu demo driver exists, so orders elsewhere wait for a driver. Real distributors still register and are approved by an admin.
 - **Not changed:** the distributor business-profile form still takes typed state names (the API now canonicalises them).
 
+## D-151 — Admin driver picker; admins may assign offline drivers; more demo drivers
+
+**APPROVED 2026-12-17 (owner: "we need to add more drivers and make so admin can pick"; option (a) "is fine, we assign even when the person is offline but admin can reach out to driver offline").**
+
+- **Problem:** one demo driver with a one-delivery limit, so paid orders waited for days; the admin order page offered every approved driver in a plain dropdown and the API then refused anyone offline, busy or unsuitable without saying why.
+- **One rule set:** `driverProblem()` in `backend/src/logistics/scoring.mjs` gives one reason per ineligible driver (`offline`, `busy`, `capacity`, `vehicle`, `service_area`, `too_far`); `scoreDriver()` uses it, so automatic matching, the picker and assignment always agree.
+- **Offline exception (admins only):** an admin may assign an offline driver after contacting them; every other rule (delivery limit, capacity, vehicle size, service states, distance from the last known location) still applies. The audit entry `delivery.assign` records `offline: true`. Automatic matching and distributors still use online drivers only.
+- **API:** `GET /api/v1/admin/orders/:number/drivers` lists the drivers for the order's distributor (platform drivers + its own): eligible first by score, then offline drivers an admin may assign, then the rest with reasons; `order.canAssign` is true only while it waits for a driver.
+- **Admin UI:** `components/admin/DriverPicker.tsx` on the order page replaces the dropdown: an Assign button per eligible driver (vehicle, capacity, km to pickup, delivery time, workload), "Assign (offline)" with "Offline: call <phone> before assigning", and a collapsed list of drivers who can't take it, each with the reason.
+- **Local demo data:** seven more demo drivers (`backend/scripts/local-demo-drivers.mjs`) at the demo distributors' pickup points (Enugu ×2, Lagos ×2, Abuja, Port Harcourt, Kano; van, tricycle, motorcycle, truck); "Demo Driver Enugu 3" stays offline to show the offline case. The delivery limit stays 1 per driver: it has no API to change it (proposed 3 in the briefing; not changed without a new control).
+
