@@ -62,7 +62,7 @@ Open [local sign-in](http://localhost:3000/account/login) and use **Log in** wit
 | Role | Email | Status after setup | Dashboard |
 | --- | --- | --- | --- |
 | Customer | `customer.demo@example.test` | Approved | [Customer overview](http://localhost:3000/account/dashboard/overview) |
-| Driver | `driver.demo@example.test` | Approved | [Driver dashboard](http://localhost:3000/driver) |
+| Driver | `emeka.ugwu@yopmail.com` (or any driver in `backend/scripts/local-demo-drivers.mjs`) | Approved | [Driver dashboard](http://localhost:3000/driver) |
 | Distributor | `distributor.demo@example.test` | Approved | [Distributor dashboard](http://localhost:3000/account/dashboard) |
 | Admin (local only, see below) | `admin.demo@example.test` | Approved | [Admin console](http://localhost:3000/admin) with `COMMERCE_API=enabled` |
 

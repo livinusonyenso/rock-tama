@@ -124,6 +124,19 @@ test("commerce: checkout, payment, receipts, stock, matching, delivery, tenancy 
     assert.equal((await api("/distributor/stock/750-single", { method: "PUT", as: distributor, body: { onHand: 1, adjustBy: 1 } })).status, 400);
   });
 
+  await t.test("a state with a stocked distributor but no driver is refused before any order or payment", async () => {
+    const want = [{ productId: "1500-carton", quantity: 1 }];
+    const { body: { quote } } = await api("/checkout/quote", { method: "POST", body: { lines: want, deliveryState: state } });
+    assert.equal(quote.available, false);
+    assert.equal(quote.distributor, null);
+    const contact = { name: "No Driver", email: "nodriver@example.test", phone: "+234 803 000 1111" };
+    const refused = await api("/orders", { method: "POST", key: randomUUID(), body: { lines: want, delivery: { address: "1 Nowhere Road", city: "Awka", state }, contact } });
+    assert.equal(refused.status, 409);
+    assert.equal(refused.body.error.code, "no_distributor_available");
+    const { rows } = await migrator.query("SELECT count(*)::int AS n FROM commerce.orders WHERE contact_email = 'nodriver@example.test' AND delivery_state = $1", [state]);
+    assert.equal(rows[0].n, 0);
+  });
+
   await t.test("driver profile and availability", async () => {
     assert.equal((await api("/driver/orders", { as: driver })).body.error.code, "profile_required");
     assert.equal((await api("/driver/profile", { method: "PUT", as: driver, body: { capacityUnits: 200, serviceStates: [state], vehicleRegistration: "aaa-123-xy" } })).status, 200);

@@ -161,7 +161,7 @@ function localDeliveryCode(orderNumber) {
 
 function driverJourneys(main) {
   const login = [{ clearCookies: true }, { navigate: "/account/login" }, { waitFor: "!!document.querySelector('form[aria-label=\"Account login\"] button[type=submit]:not([disabled])')" },
-    { type: { selector: "#auth-email", text: "driver.demo@example.test" } }, { type: { selector: "#auth-password", text: "RockTama-Local-Demo-Only!" } },
+    { type: { selector: "#auth-email", text: "emeka.ugwu@yopmail.com" } }, { type: { selector: "#auth-password", text: "RockTama-Local-Demo-Only!" } },
     { click: "form[aria-label=\"Account login\"] button[type=submit]" }, { waitFor: "location.pathname==='/driver' && !!document.querySelector('[data-driver-workspace]')" }];
   const base = { page: "home", kind: "functional", selector: "main", viewports: ["desktop"] };
   const toggle = "document.querySelector('section[aria-labelledby=availability-heading] form button[type=submit]')";

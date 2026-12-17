@@ -1,5 +1,5 @@
 // Local development only (D-144): gives the approved demo distributor a business profile and stock, and the
-// approved demo driver a vehicle profile, online in Enugu. Also sets up the regional demo distributors (D-150). Uses the real API over HTTP as those accounts, so
+// demo drivers from local-demo-drivers.mjs their vehicle profiles and availability. Also sets up the regional demo distributors (D-150). Uses the real API over HTTP as those accounts, so
 // every rule (validation, approval, tenant scoping) applies. Run seed-local-demo-accounts.mjs --approve first.
 //
 //   node backend/scripts/seed-local-commerce.mjs [--api http://127.0.0.1:4000] [--origin http://localhost:3000]
@@ -58,13 +58,8 @@ for (const regional of regionalDemoDistributors) {
   console.log(`Distributor: ${regional.company} (${regional.state}, covers ${regional.coverageStates.join("/")}) and 500 of each product.`);
 }
 
-const driver = await signIn("driver.demo@example.test");
-await call(driver, "PUT", "/driver/profile", { vehicleDetails: "White van (demo)", vehicleRegistration: "DEM0001", capacityUnits: 200, serviceStates: ["Enugu", "Anambra", "Lagos"] });
-await call(driver, "POST", "/driver/availability", { online: true, lat: 6.45, lng: 7.5 });
-console.log("Driver: van, 200 units, online near Enugu.");
-
-// D-151: regional demo drivers (accounts from seed-local-demo-accounts.mjs --approve). One is left offline so the
-// admin picker shows the "offline: contact the driver" case.
+// D-151: the demo drivers (accounts from seed-local-demo-accounts.mjs --approve). Those marked offline stay offline, so
+// the admin picker shows the "offline: contact the driver" case and they are never auto-matched.
 for (const demo of regionalDemoDrivers) {
   const cookie = await signIn(demo.email);
   await call(cookie, "PUT", "/driver/profile", { vehicleDetails: `${demo.vehicleType} (demo)`, vehicleRegistration: demo.plate, capacityUnits: demo.capacityUnits, serviceStates: demo.serviceStates });

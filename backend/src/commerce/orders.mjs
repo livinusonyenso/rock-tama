@@ -20,7 +20,10 @@ async function catalogue(db, productIds) {
 
 /**
  * Approved distributors that accept orders, cover the delivery state (pickup state or coverage list) and can
- * supply every line now. Best first: same-state pickup, then most free stock.
+ * supply every line now, and for whom at least one approved driver (platform-managed or their own, online or not:
+ * an admin may assign offline drivers, D-151) serves that state, as matching reads it: listed, or no states listed
+ * (D-152). Otherwise checkout sends the customer to support
+ * before any payment. Best first: same-state pickup, then most free stock.
  */
 export async function eligibleDistributors(db, deliveryState, lines) {
   const { rows } = await db.query(
@@ -30,6 +33,11 @@ export async function eligibleDistributors(db, deliveryState, lines) {
      JOIN auth.users AS u ON u.id = d.user_id AND u.role = 'distributor' AND u.status = 'approved'
      WHERE d.accepts_orders
        AND (lower(d.pickup_state) = lower($1) OR EXISTS (SELECT 1 FROM unnest(d.coverage_states) AS c WHERE lower(c) = lower($1)))
+       AND EXISTS (
+         SELECT 1 FROM commerce.drivers AS dr
+         JOIN auth.users AS du ON du.id = dr.user_id AND du.role = 'driver' AND du.status = 'approved'
+         WHERE (dr.distributor_id IS NULL OR dr.distributor_id = d.user_id)
+           AND (cardinality(dr.service_states) = 0 OR EXISTS (SELECT 1 FROM unnest(dr.service_states) AS s WHERE lower(s) = lower($1))))
        AND NOT EXISTS (
          SELECT 1 FROM unnest($2::text[], $3::integer[]) AS want (product_id, quantity)
          LEFT JOIN commerce.stock AS s ON s.distributor_id = d.user_id AND s.product_id = want.product_id

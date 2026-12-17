@@ -90,8 +90,9 @@ moves money on its own.
 
 Every state the API accepts (delivery, pickup, coverage, addresses, driver service states) goes through `state()`,
 which stores Nigerian states by their canonical name from `backend/src/nigerian-states.mjs` ("Lagos State" →
-"Lagos", "Abuja" → "FCT"). The storefront's picker sends those names. When no distributor covers the state the
-order is refused with `no_distributor_available` and checkout points the customer to support.
+"Lagos", "Abuja" → "FCT"). The storefront's picker sends those names. When no distributor covers the state, or no
+approved driver for that distributor serves it (D-152: platform or own driver, online or offline, state listed or none
+listed), the order is refused with `no_distributor_available` and checkout points the customer to support.
 
 ### Driver matching (`backend/src/logistics/scoring.mjs`)
 
