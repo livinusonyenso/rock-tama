@@ -1,6 +1,7 @@
 import express from "express";
 import { HttpError, json, notFound, paged, pagination, route } from "../http.mjs";
 import { boolean, coordinates, integer, object, onlyKeys, oneOf, state, states, text, uuid } from "../validate.mjs";
+import { sendAssignmentNotices } from "../commerce/assignment.mjs";
 import { audit } from "../commerce/audit.mjs";
 import { withTransaction } from "../commerce/db.mjs";
 import { ORDER_NUMBER } from "../commerce/ids.mjs";
@@ -181,6 +182,8 @@ export function distributorRouter({ db, guards }) {
       const order = await lockOrder(tx, "id", id);
       if (order.status !== "paid") throw new HttpError(409, "invalid_transition", "Only paid orders waiting for acceptance can be accepted.");
       await acceptOrder(tx, order, actorOf(response.locals.user));
+      // Accepting confirms the assignment (D-149); a no-op when the notices already went out at payment.
+      await sendAssignmentNotices(tx, order);
     });
     await tryMatch(db, id);
     response.json({ order: await orderView(db, id, "distributor") });

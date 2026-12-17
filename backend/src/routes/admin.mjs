@@ -5,6 +5,7 @@ import { audit } from "../commerce/audit.mjs";
 import { withTransaction } from "../commerce/db.mjs";
 import { ORDER_NUMBER, PAYMENT_REFERENCE } from "../commerce/ids.mjs";
 import { cancelOrder, listColumns, listRow, lockOrder, orderView } from "../commerce/orders.mjs";
+import { NOTIFICATION_CHANNELS } from "../commerce/notify.mjs";
 import { applyVerification } from "../commerce/payments.mjs";
 import { SETTING_KEYS, getSettings, updateSetting } from "../commerce/settings.mjs";
 import { DRIVER_ACTIVE_STATUSES, ORDER_STATUSES, STATUS_LABELS, driverAvailability } from "../commerce/status.mjs";
@@ -13,6 +14,7 @@ import { actorOf } from "./guards.mjs";
 
 const ROLES = ["customer", "driver", "distributor", "admin"];
 const ACCOUNT_STATUSES = ["pending", "approved", "suspended", "rejected"];
+const NOTIFICATION_STATUSES = ["pending", "sent", "sandbox", "failed", "skipped"];
 
 function period(query) {
   const from = date(query.from, "from", { optional: true }) ?? new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
@@ -123,6 +125,32 @@ export function adminRouter({ db, guards, context }) {
 
   router.get("/orders/:number", route(async (request, response) => {
     response.json({ order: await orderView(db, await orderId(request.params.number), "admin") });
+  }));
+
+  // ── Notification delivery (D-149) ──────────────────────────────────────────────────────────
+  // External messages only (email; sandboxed SMS/WhatsApp/push). In-app rows are account inboxes, not deliveries.
+  // The payload is not returned: only the order it belongs to.
+  router.get("/notifications", route(async (request, response) => {
+    const page = pagination(request.query);
+    const status = oneOf(request.query.status, "status", NOTIFICATION_STATUSES, { optional: true }) ?? null;
+    const channel = oneOf(request.query.channel, "channel", NOTIFICATION_CHANNELS, { optional: true }) ?? null;
+    const order = typeof request.query.orderNumber === "string" && ORDER_NUMBER.test(request.query.orderNumber) ? request.query.orderNumber : null;
+    if (request.query.orderNumber !== undefined && !order) throw new HttpError(400, "invalid_input", "`orderNumber` is not an order number.");
+    const { rows } = await db.query(
+      `SELECT n.id, n.event, n.channel, n.status, n.attempts, n.last_error, n.next_attempt_at, n.sent_at, n.provider_message_id, n.created_at,
+              n.payload->>'orderNumber' AS order_number, coalesce(n.address, CASE WHEN n.channel = 'email' THEN u.email ELSE u.phone END) AS address,
+              u.role AS recipient_role, count(*) OVER () AS total
+       FROM commerce.notifications AS n LEFT JOIN auth.users AS u ON u.id = n.user_id
+       WHERE n.channel <> 'in_app' AND ($1::text IS NULL OR n.status = $1) AND ($2::text IS NULL OR n.channel = $2)
+         AND ($3::text IS NULL OR n.payload->>'orderNumber' = $3)
+       ORDER BY n.created_at DESC, n.id DESC LIMIT $4 OFFSET $5`,
+      [status, channel, order, page.limit, page.offset],
+    );
+    response.json(paged(rows.map((row) => ({
+      id: Number(row.id), event: row.event, channel: row.channel, status: row.status, attempts: row.attempts, lastError: row.last_error,
+      nextAttemptAt: row.status === "pending" ? row.next_attempt_at : null, sentAt: row.sent_at, providerMessageId: row.provider_message_id,
+      createdAt: row.created_at, orderNumber: row.order_number, address: row.address, recipientRole: row.recipient_role ?? "guest",
+    })), rows[0]?.total ?? 0, page));
   }));
 
   router.post("/orders/:number/assign", ...json(), route(async (request, response) => {

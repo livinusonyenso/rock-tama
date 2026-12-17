@@ -1,5 +1,7 @@
 # Session Handoff
 
+**Assignment emails (D-149), 2026-12-17:** after a verified payment the distributor and customer each get one assignment email (`backend/src/commerce/assignment.mjs`, wording in `email-templates.mjs`); if the distributor is suspended or paused the order stays `paid`, is flagged for review and admins are emailed. Migration 008 adds `sent_at`/`provider_message_id`; `GET /api/v1/admin/notifications` lists email status (API only, no console page yet). Real sending needs `NOTIFY_LIVE=enabled`, `RESEND_API_KEY`, `NOTIFY_EMAIL_FROM`. Next options: an admin console page for email status, and reassigning a paid order to another distributor. Local note: port 4000 was taken by another project's API (trivoy) earlier today; the frontend then shows "order could not be placed".
+
 **One admin (D-148), 2026-12-11:** `/admin` is the D-128 design on live API data (`GET /api/v1/admin/dashboard`); sign in at `/account/login` as `admin.demo@example.test`. The demo admin (`/auth/admin`, sample data, `ADMIN_*` env) is gone; `/auth/admin` redirects to the account sign-in. Needs `COMMERCE_API=enabled` (still missing from local `frontend/.env.local`); without it `/admin` says the console is unavailable. Rebuild the API container after backend changes.
 
 **QA 2026-12-10:** backend 37/37 + 46/46, commerce journeys 232/232, lint/tsc/build clean. Browser journeys leave queued orders in the shared local DB; cancel them via the admin API before `npm run test:compose` or the no-driver step fails.

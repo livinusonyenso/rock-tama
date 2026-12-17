@@ -1,4 +1,5 @@
 import { withTransaction } from "./commerce/db.mjs";
+import { renderEmail } from "./commerce/email-templates.mjs";
 import { expireUnpaidOrders } from "./commerce/orders.mjs";
 import { matchDueOrders } from "./logistics/allocation.mjs";
 
@@ -7,7 +8,8 @@ import { matchDueOrders } from "./logistics/allocation.mjs";
  * once: rows are claimed with FOR UPDATE SKIP LOCKED or re-checked under a row lock.
  *  1. expire unpaid orders and release their stock
  *  2. retry driver matching for queued orders
- *  3. deliver pending notifications, with exponential backoff, failing after 6 attempts
+ *  3. deliver pending notifications, with exponential backoff, failing after 6 attempts (or at once when the
+ *     provider refuses the message itself); status, attempts, last error, send time and provider id are recorded
  */
 
 const MAX_ATTEMPTS = 6;
@@ -15,53 +17,35 @@ const MAX_ATTEMPTS = 6;
 /**
  * Channel adapters. Only email has a real provider (Resend), and only when NOTIFY_LIVE=enabled and its key and
  * sender are set. Otherwise, and always for SMS, WhatsApp and push (no provider integrated), the message is
- * marked "sandbox": recorded, never sent.
+ * marked "sandbox": recorded, never sent. An adapter returns a status, or { status, providerId }.
+ * Errors marked `permanent` (the provider refused the message itself) are not retried.
  */
 export function createAdapters(env = process.env, fetchImpl = fetch) {
   const live = env.NOTIFY_LIVE === "enabled";
   return {
     async email(notification, address) {
       if (!live || !env.RESEND_API_KEY || !env.NOTIFY_EMAIL_FROM) return "sandbox";
+      const { subject, text } = renderEmail(notification);
       const response = await fetchImpl("https://api.resend.com/emails", {
         method: "POST",
         headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json", "Idempotency-Key": notification.dedupe_key.slice(0, 256) },
-        body: JSON.stringify({ from: env.NOTIFY_EMAIL_FROM, to: [address], subject: subject(notification), text: body(notification) }),
+        body: JSON.stringify({ from: env.NOTIFY_EMAIL_FROM, to: [address], subject, text }),
         signal: AbortSignal.timeout(10_000),
       });
-      if (!response.ok) throw new Error(`email provider ${response.status}`);
-      return "sent";
+      if (!response.ok) {
+        const error = new Error(`email provider ${response.status}`);
+        // 4xx other than timeout and rate limit: the message itself was refused, so retrying cannot help.
+        error.permanent = response.status >= 400 && response.status < 500 && ![408, 409, 429].includes(response.status);
+        throw error;
+      }
+      const sent = await Promise.resolve(response.json?.()).catch(() => null);
+      return { status: "sent", providerId: typeof sent?.id === "string" ? sent.id.slice(0, 200) : null };
     },
     sms: async () => "sandbox",
     whatsapp: async () => "sandbox",
     push: async () => "sandbox",
   };
 }
-
-const subjects = {
-  "order.received": "We received your order",
-  "order.status": "Your order status changed",
-  "payment.success": "Payment confirmed: your receipt",
-  "payment.failed": "Payment was not completed",
-  "delivery.assigned": "New delivery assigned",
-  "delivery.no_driver": "Order waiting for a driver",
-  "delivery.code_reset": "Your new delivery code",
-  "order.paid": "New paid order",
-  "order.delivered": "Order delivered",
-  "stock.low": "Low stock alert",
-  "refund.required": "Refund required",
-  "payment.review": "Payment needs review",
-  "payment.transfer_submitted": "Bank transfer to verify",
-};
-const subject = (notification) => `ROCK-TAMA: ${subjects[notification.event] ?? "Update"}`;
-const body = (notification) => {
-  const payload = notification.payload ?? {};
-  const lines = [subjects[notification.event] ?? notification.event];
-  if (payload.orderNumber) lines.push(`Order: ${payload.orderNumber}`);
-  if (payload.label) lines.push(`Status: ${payload.label}`);
-  if (payload.receiptNumber) lines.push(`Receipt: ${payload.receiptNumber}`);
-  if (payload.test) lines.push("TEST PAYMENT: no money was charged.");
-  return lines.join("\n");
-};
 
 export async function dispatchNotifications(db, adapters, limit = 20) {
   return withTransaction(db, async (tx) => {
@@ -78,14 +62,21 @@ export async function dispatchNotifications(db, adapters, limit = 20) {
         continue;
       }
       try {
-        const status = await adapters[notification.channel](notification, notification.resolved_address);
-        await tx.query("UPDATE commerce.notifications SET status = $2, attempts = attempts + 1, last_error = NULL WHERE id = $1", [notification.id, status]);
+        const result = await adapters[notification.channel](notification, notification.resolved_address);
+        const { status, providerId = null } = typeof result === "string" ? { status: result } : result;
+        await tx.query(
+          `UPDATE commerce.notifications SET status = $2, attempts = attempts + 1, last_error = NULL, provider_message_id = $3,
+             sent_at = CASE WHEN $2 = 'sent' THEN statement_timestamp() END WHERE id = $1`,
+          [notification.id, status, providerId],
+        );
       } catch (error) {
         const attempts = notification.attempts + 1;
         await tx.query(
-          `UPDATE commerce.notifications SET attempts = $2, last_error = $3, status = CASE WHEN $2 >= $4 THEN 'failed' ELSE 'pending' END,
-             next_attempt_at = statement_timestamp() + power(2, $2) * INTERVAL '30 seconds' WHERE id = $1`,
-          [notification.id, attempts, String(error.message).slice(0, 300), MAX_ATTEMPTS],
+          // Explicit types: without them PostgreSQL cannot resolve power(2, $2) and the whole batch would roll back.
+          `UPDATE commerce.notifications SET attempts = $2::integer, last_error = $3::text,
+             status = CASE WHEN $2::integer >= $4::integer OR $5::boolean THEN 'failed' ELSE 'pending' END,
+             next_attempt_at = statement_timestamp() + power(2, $2::integer) * INTERVAL '30 seconds' WHERE id = $1`,
+          [notification.id, attempts, String(error.message).slice(0, 300), MAX_ATTEMPTS, error.permanent === true],
         );
       }
     }

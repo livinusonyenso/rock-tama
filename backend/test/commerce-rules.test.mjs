@@ -8,6 +8,8 @@ import { settingValidators } from "../src/commerce/settings.mjs";
 import { gatewayConfig, validWebhookSignature } from "../src/payments/gateway.mjs";
 import { haversineKm, rankDrivers, scoreDriver, vehicleFit } from "../src/logistics/scoring.mjs";
 import { createAdapters } from "../src/worker.mjs";
+import { renderEmail } from "../src/commerce/email-templates.mjs";
+import { assignmentProblem } from "../src/commerce/assignment.mjs";
 
 const matching = { weights: { distance: 0.45, workload: 0.2, capacity: 0.15, vehicle: 0.1, serviceArea: 0.1 }, maxDistanceKm: 40, retrySeconds: [60], notifyAfterAttempts: 1 };
 const products = [
@@ -147,9 +149,59 @@ test("notifications stay in the sandbox unless email is explicitly live", async 
   const fakeFetch = async () => { calls += 1; return { ok: true }; };
   const note = { dedupe_key: "k", event: "order.received", payload: { orderNumber: "RT-ORD-20261210-ABCDEF" } };
   assert.equal(await createAdapters({ RESEND_API_KEY: "re_x", NOTIFY_EMAIL_FROM: "a@b.test" }, fakeFetch).email(note, "c@d.test"), "sandbox");
-  assert.equal(await createAdapters({ NOTIFY_LIVE: "enabled", RESEND_API_KEY: "re_x", NOTIFY_EMAIL_FROM: "a@b.test" }, fakeFetch).email(note, "c@d.test"), "sent");
+  assert.deepEqual(await createAdapters({ NOTIFY_LIVE: "enabled", RESEND_API_KEY: "re_x", NOTIFY_EMAIL_FROM: "a@b.test" }, fakeFetch).email(note, "c@d.test"), { status: "sent", providerId: null });
   assert.equal(calls, 1);
   const adapters = createAdapters({ NOTIFY_LIVE: "enabled" }, fakeFetch);
   assert.equal(await adapters.sms(note, "+2348000000000"), "sandbox");
   assert.equal(await adapters.whatsapp(note, "+2348000000000"), "sandbox");
+});
+
+test("assignment emails carry what each recipient needs (D-149)", () => {
+  const delivery = { address: "4 Customer Close", city: "Awka", state: "Anambra", notes: "Gate is blue" };
+  const toDistributor = renderEmail({ event: "order.assigned", payload: {
+    orderNumber: "RT-ORD-20261217-ABCDEF", items: [{ name: "Carton", detail: "12 × 1.5 L", quantity: 2 }], delivery,
+    customer: { name: "Ada Buyer", phone: "+234 803 111 2222" }, test: false,
+  } });
+  assert.equal(toDistributor.subject, "ROCK-TAMA: New order to deliver");
+  for (const part of ["RT-ORD-20261217-ABCDEF", "2 x Carton (12 × 1.5 L)", "4 Customer Close, Awka, Anambra", "Gate is blue", "Ada Buyer, +234 803 111 2222"]) {
+    assert.ok(toDistributor.text.includes(part), part);
+  }
+  assert.ok(!toDistributor.text.includes("TEST PAYMENT"));
+
+  const toCustomer = renderEmail({ event: "order.distributor_assigned", payload: {
+    orderNumber: "RT-ORD-20261217-ABCDEF", distributor: { businessName: "Test Water Depot", phone: "+234 803 000 0000" }, delivery, status: "paid", label: "Paid", test: true,
+  } });
+  assert.equal(toCustomer.subject, "ROCK-TAMA: Your distributor has been assigned (TEST)");
+  for (const part of ["TEST PAYMENT", "RT-ORD-20261217-ABCDEF", "Order status: Paid", "Distributor: Test Water Depot", "Distributor phone: +234 803 000 0000", "4 Customer Close, Awka, Anambra"]) {
+    assert.ok(toCustomer.text.includes(part), part);
+  }
+  const noPhone = renderEmail({ event: "order.distributor_assigned", payload: { orderNumber: "RT-ORD-20261217-ABCDEF", distributor: { businessName: "Depot", phone: null }, delivery, label: "Paid" } });
+  assert.ok(noPhone.text.includes("Your distributor will contact you"));
+
+  const failed = renderEmail({ event: "order.assignment_failed", payload: { orderNumber: "RT-ORD-20261217-ABCDEF", problem: "distributor_paused", businessName: "Depot" } });
+  assert.ok(failed.text.includes("paused new orders"));
+  // Events without a template keep the short generic form.
+  assert.deepEqual(renderEmail({ event: "order.received", payload: { orderNumber: "RT-ORD-20261217-ABCDEF" } }),
+    { subject: "ROCK-TAMA: We received your order", text: "We received your order\nOrder: RT-ORD-20261217-ABCDEF" });
+});
+
+test("a paid order keeps its distributor only while the distributor can take orders", () => {
+  const ok = { role: "distributor", status: "approved", accepts_orders: true };
+  assert.equal(assignmentProblem(ok), null);
+  assert.equal(assignmentProblem(null), "distributor_missing");
+  assert.equal(assignmentProblem({ ...ok, status: "suspended" }), "distributor_not_approved");
+  assert.equal(assignmentProblem({ ...ok, accepts_orders: false }), "distributor_paused");
+});
+
+test("email failures: refused messages are permanent, outages are retried, provider ids are kept", async () => {
+  const env = { NOTIFY_LIVE: "enabled", RESEND_API_KEY: "re_x", NOTIFY_EMAIL_FROM: "a@b.test" };
+  const note = { dedupe_key: "order.assigned:x:email", event: "order.assigned", payload: { orderNumber: "RT-ORD-20261217-ABCDEF" } };
+  const failing = (status) => createAdapters(env, async () => ({ ok: false, status })).email(note, "c@d.test");
+  await assert.rejects(failing(422), (error) => error.permanent === true);
+  for (const status of [429, 500, 503]) await assert.rejects(failing(status), (error) => error.permanent === false);
+  let sentBody;
+  const ok = createAdapters(env, async (_url, init) => { sentBody = JSON.parse(init.body); return { ok: true, json: async () => ({ id: "re_123" }) }; });
+  assert.deepEqual(await ok.email(note, "c@d.test"), { status: "sent", providerId: "re_123" });
+  assert.equal(sentBody.subject, "ROCK-TAMA: New order to deliver");
+  assert.deepEqual(sentBody.to, ["c@d.test"]);
 });

@@ -94,6 +94,16 @@ test("commerce: checkout, payment, receipts, stock, matching, delivery, tenancy 
     return { status: response.status, body: text && response.headers.get("content-type")?.includes("json") ? JSON.parse(text) : text };
   }
 
+  /** External (non in-app) assignment notification rows for one order, by event. */
+  async function outbox(orderNumber, events = ["order.assigned", "order.distributor_assigned", "order.assignment_failed"]) {
+    const { rows } = await migrator.query(
+      `SELECT n.event, n.channel, n.status, n.attempts, n.last_error, n.sent_at, n.provider_message_id, n.user_id, n.address, n.payload
+       FROM commerce.notifications AS n WHERE n.payload->>'orderNumber' = $1 AND n.event = ANY($2::text[]) ORDER BY n.id`,
+      [orderNumber, events],
+    );
+    return rows;
+  }
+
   const admin = await user("admin");
   const distributor = await user("distributor");
   const rival = await user("distributor");
@@ -177,6 +187,7 @@ test("commerce: checkout, payment, receipts, stock, matching, delivery, tenancy 
   let receiptNumber;
   let paymentReference;
   await t.test("verified test payment pays once, deducts stock, issues a receipt and matches the driver", async () => {
+    assert.equal((await outbox(guestOrder.number)).length, 0, "no assignment notice before payment");
     const started = await api(`/orders/${guestOrder.number}/payments`, { method: "POST", token: guestOrder.token, body: { method: "card" } });
     assert.equal(started.status, 201, JSON.stringify(started.body));
     assert.equal(started.body.payment.test, true);
@@ -187,6 +198,25 @@ test("commerce: checkout, payment, receipts, stock, matching, delivery, tenancy 
     receiptNumber = paid.body.payment.receiptNumber;
     const again = await api(`/payments/${paymentReference}/test-complete`, { method: "POST", token: guestOrder.token, body: { outcome: "success" } });
     assert.equal(again.body.payment.alreadyApplied, true);
+
+    // D-149: one assignment email each to the distributor and the customer, even after the replayed confirmation.
+    const notices = await outbox(guestOrder.number);
+    const emails = notices.filter((row) => row.channel === "email");
+    assert.deepEqual(emails.map((row) => row.event).sort(), ["order.assigned", "order.distributor_assigned"]);
+    const toDistributor = emails.find((row) => row.event === "order.assigned");
+    assert.equal(toDistributor.user_id, distributor.id);
+    assert.equal(toDistributor.payload.items.length, 1);
+    assert.deepEqual([toDistributor.payload.items[0].name, toDistributor.payload.items[0].quantity], ["Carton", 2]);
+    assert.match(toDistributor.payload.items[0].detail, /^12 × 1\.5 L/);
+    assert.equal(toDistributor.payload.delivery.address, "4 Customer Close");
+    assert.equal(toDistributor.payload.customer.phone, "+234 803 111 2222");
+    assert.equal(toDistributor.payload.test, true);
+    const toCustomer = emails.find((row) => row.event === "order.distributor_assigned");
+    assert.equal(toCustomer.address, "guest@example.test");
+    assert.deepEqual(toCustomer.payload.distributor, { businessName: "Test Water Depot", phone: "+234 803 000 0000" });
+    assert.equal(toCustomer.payload.label, "Awaiting driver");
+    assert.equal(notices.filter((row) => row.event === "order.assignment_failed").length, 0);
+    assert.equal((await outbox(guestOrder.number, ["order.paid"])).length, 0, "the thin order.paid email is replaced");
 
     const { rows: [stock] } = await migrator.query("SELECT on_hand, reserved FROM commerce.stock WHERE distributor_id = $1 AND product_id = '1500-carton'", [distributor.id]);
     assert.deepEqual(stock, { on_hand: 8, reserved: 0 });
@@ -361,6 +391,83 @@ test("commerce: checkout, payment, receipts, stock, matching, delivery, tenancy 
       [users.map((entry) => entry.id), guestOrder.number],
     );
     assert.ok(rows.every((row) => ["sandbox", "skipped"].includes(row.status)), JSON.stringify(rows));
+  });
+
+  let unassigned;
+  await t.test("failed assignment keeps the order paid, flags it and tells admins; accepting later sends the notices once", async () => {
+    const contact = { name: "Late Buyer", email: "late@example.test", phone: "+234 803 444 5555" };
+    const created = await api("/orders", { method: "POST", key: randomUUID(), body: { lines: [{ productId: "750-single", quantity: 1 }], delivery, contact } });
+    assert.equal(created.status, 201, JSON.stringify(created.body));
+    unassigned = { number: created.body.order.orderNumber, token: created.body.accessToken };
+    // The distributor pauses new orders after checkout but before the payment is confirmed.
+    await migrator.query("UPDATE commerce.distributors SET accepts_orders = false WHERE user_id = $1", [distributor.id]);
+    try {
+      const pay = await api(`/orders/${unassigned.number}/payments`, { method: "POST", token: unassigned.token, body: { method: "card" } });
+      const reference = pay.body.payment.reference;
+      for (let i = 0; i < 2; i += 1) { // the second run stands in for a duplicate webhook
+        const done = await api(`/payments/${reference}/test-complete`, { method: "POST", token: unassigned.token, body: { outcome: "success" } });
+        assert.equal(done.body.payment.status, "paid");
+      }
+      const order = (await api(`/admin/orders/${unassigned.number}`, { as: admin })).body.order;
+      assert.equal(order.status, "paid");
+      assert.equal(order.needsReview, true);
+      assert.ok(order.audit.some((entry) => entry.action === "order.assignment_failed" && entry.detail.problem === "distributor_paused"));
+      const notices = await outbox(unassigned.number);
+      assert.equal(notices.filter((row) => row.event !== "order.assignment_failed").length, 0, "no assignment emails without an assignment");
+      const ownAlerts = notices.filter((row) => row.user_id === admin.id);
+      assert.deepEqual(ownAlerts.map((row) => row.channel).sort(), ["email", "in_app"]);
+      assert.equal(ownAlerts[0].payload.problem, "distributor_paused");
+    } finally {
+      await migrator.query("UPDATE commerce.distributors SET accepts_orders = true WHERE user_id = $1", [distributor.id]);
+    }
+
+    // The distributor takes the order after all: that confirms the assignment, and the notices go out once.
+    assert.equal((await api(`/distributor/orders/${unassigned.number}/accept`, { method: "POST", as: distributor })).status, 200);
+    assert.equal((await api(`/distributor/orders/${unassigned.number}/accept`, { method: "POST", as: distributor })).status, 409);
+    const emails = (await outbox(unassigned.number, ["order.assigned", "order.distributor_assigned"])).filter((row) => row.channel === "email");
+    assert.deepEqual(emails.map((row) => row.event).sort(), ["order.assigned", "order.distributor_assigned"]);
+    assert.equal(emails.find((row) => row.event === "order.distributor_assigned").address, "late@example.test");
+  });
+
+  await t.test("assignment email delivery: outages retry, refusals fail, success is recorded and admins can see it", async () => {
+    const ours = (notification) => notification.payload?.orderNumber === unassigned.number && ["order.assigned", "order.distributor_assigned"].includes(notification.event);
+    const failing = {
+      ...createAdapters({}),
+      async email(notification) {
+        if (!ours(notification)) return "sandbox";
+        if (notification.event === "order.assigned") throw new Error("email provider 503");
+        throw Object.assign(new Error("email provider 422"), { permanent: true });
+      },
+    };
+    await dispatchNotifications(pool, failing, 500);
+    let emails = (await outbox(unassigned.number, ["order.assigned", "order.distributor_assigned"])).filter((row) => row.channel === "email");
+    const retrying = emails.find((row) => row.event === "order.assigned");
+    assert.deepEqual([retrying.status, retrying.attempts, retrying.last_error], ["pending", 1, "email provider 503"]);
+    const refused = emails.find((row) => row.event === "order.distributor_assigned");
+    assert.deepEqual([refused.status, refused.attempts, refused.last_error], ["failed", 1, "email provider 422"]);
+
+    // Not due yet: nothing is sent early. Once due, the retry succeeds and the provider's id is kept.
+    const sending = { ...createAdapters({}), email: async (notification) => (ours(notification) ? { status: "sent", providerId: "re_test_1" } : "sandbox") };
+    await dispatchNotifications(pool, sending, 500);
+    assert.equal((await outbox(unassigned.number, ["order.assigned"])).find((row) => row.channel === "email").status, "pending");
+    await migrator.query("UPDATE commerce.notifications SET next_attempt_at = statement_timestamp() WHERE payload->>'orderNumber' = $1 AND status = 'pending'", [unassigned.number]);
+    await dispatchNotifications(pool, sending, 500);
+    emails = (await outbox(unassigned.number, ["order.assigned", "order.distributor_assigned"])).filter((row) => row.channel === "email");
+    const sent = emails.find((row) => row.event === "order.assigned");
+    assert.deepEqual([sent.status, sent.attempts, sent.last_error, sent.provider_message_id], ["sent", 2, null, "re_test_1"]);
+    assert.ok(sent.sent_at);
+    assert.equal(emails.find((row) => row.event === "order.distributor_assigned").status, "failed", "a refused email is not retried");
+
+    const listed = (await api(`/admin/notifications?orderNumber=${unassigned.number}`, { as: admin })).body;
+    assert.ok(listed.items.every((item) => item.channel !== "in_app" && item.orderNumber === unassigned.number));
+    assert.ok(listed.items.some((item) => item.event === "order.assigned" && item.status === "sent" && item.providerMessageId === "re_test_1" && item.recipientRole === "distributor"));
+    assert.ok(listed.items.some((item) => item.event === "order.distributor_assigned" && item.status === "failed" && item.lastError === "email provider 422" && item.recipientRole === "guest"));
+    assert.ok(listed.items.every((item) => !("payload" in item)));
+    const failedOnly = (await api(`/admin/notifications?status=failed&channel=email&orderNumber=${unassigned.number}`, { as: admin })).body;
+    assert.deepEqual(failedOnly.items.map((item) => item.event), ["order.distributor_assigned"]);
+    assert.equal((await api("/admin/notifications?orderNumber=nope", { as: admin })).status, 400);
+    assert.equal((await api("/admin/notifications?status=lost", { as: admin })).status, 400);
+    for (const who of [customer, distributor, driver]) assert.equal((await api("/admin/notifications", { as: who })).status, 403);
   });
 
   await t.test("suspension ends sessions and blocks access", async () => {

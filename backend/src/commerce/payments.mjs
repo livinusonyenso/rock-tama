@@ -1,6 +1,7 @@
 import { HttpError, notFound } from "../http.mjs";
 import { initializeTransaction, verifyTransaction } from "../payments/gateway.mjs";
 import { openDelivery, tryMatch } from "../logistics/allocation.mjs";
+import { confirmAssignment, sendAssignmentNotices } from "./assignment.mjs";
 import { audit, SYSTEM } from "./audit.mjs";
 import { withTransaction } from "./db.mjs";
 import { paymentReference } from "./ids.mjs";
@@ -138,20 +139,19 @@ export async function applyVerification(db, { reference, result, actor, secret }
       payload: { orderNumber: order.order_number, receiptNumber, totalKobo: order.total_kobo, test: payment.provider === "test" },
       channels: ["in_app", "email", "sms", "whatsapp"],
     });
-    await notify(tx, {
-      key: `order.paid:${order.id}`, recipient: { userId: order.distributor_id }, event: "order.paid",
-      payload: { orderNumber: order.order_number, totalKobo: order.total_kobo, test: payment.provider === "test" },
-    });
     for (const item of lowStock) {
       await notify(tx, { key: `stock.low:${order.distributor_id}:${item.productId}:${order.id}`, recipient: { userId: order.distributor_id }, event: "stock.low", payload: item });
     }
 
-    const { rows: [distributor] } = await tx.query("SELECT auto_accept FROM commerce.distributors WHERE user_id = $1", [order.distributor_id]);
-    if (distributor.auto_accept) await acceptOrder(tx, order, SYSTEM);
+    // D-149: assignment emails only after payment is verified and the chosen distributor can still take the order.
+    const assignment = await confirmAssignment(tx, order, actor);
+    if (!assignment.assigned) return { status: "paid", orderId: order.id, receiptNumber, assigned: false };
+    if (assignment.distributor.auto_accept) await acceptOrder(tx, order, SYSTEM);
+    await sendAssignmentNotices(tx, order);
     return { status: "paid", orderId: order.id, receiptNumber };
   });
   // Matching runs in its own transaction after payment is committed; the worker retries if this fails.
-  if (outcome.status === "paid" && !outcome.alreadyApplied) await tryMatch(db, outcome.orderId).catch(() => {});
+  if (outcome.status === "paid" && !outcome.alreadyApplied && outcome.assigned !== false) await tryMatch(db, outcome.orderId).catch(() => {});
   return outcome;
 }
 

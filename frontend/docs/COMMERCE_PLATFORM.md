@@ -77,7 +77,9 @@ moves money on its own.
    a bank transfer. `applyVerification()` marks paid only if the provider says success **and** amount = order
    total **and** currency = NGN **and** the order is still unpaid. Otherwise the payment is `failed` or `invalid`,
    and a payment that may have taken money is flagged for review. Then, in the same transaction: stock deducted,
-   receipt issued, notifications queued, and if the distributor auto-accepts, `processing → awaiting_driver`
+   receipt issued, notifications queued, the distributor assignment confirmed (D-149: still approved and
+   accepting orders → assignment emails to distributor and customer; otherwise the order stays `paid`, is flagged
+   for review and admins are emailed), and if the distributor auto-accepts, `processing → awaiting_driver`
    with a delivery record and a 6-digit OTP.
 5. **Match**: right after payment, then by the worker on a back-off schedule, and whenever a driver comes online.
 6. **Deliver**: the driver starts the pickup and departs, then completes with the customer's OTP (5 wrong codes
@@ -102,7 +104,8 @@ eligible driver) or the distributor (own drivers) can assign manually.
 ### Background worker (`backend/src/worker.mjs`)
 
 Every 15 s in each API process: expire unpaid orders, retry matching, deliver notifications (exponential back-off,
-`failed` after 6 attempts). Safe across processes (row locks, `SKIP LOCKED`).
+`failed` after 6 attempts, or at once when the email provider refuses the message; `sent_at` and the Resend id are
+recorded, D-149). Email wording: `backend/src/commerce/email-templates.mjs`. Safe across processes (row locks, `SKIP LOCKED`).
 
 ## API (all under `/api/v1`)
 
@@ -140,7 +143,7 @@ an allowed `Origin` (same CSRF rule as authentication). Lists take `?page=&pageS
 (`{online, lat?, lng?}`), `POST /location`, `GET /dashboard`, `GET /orders?scope=active|history`,
 `GET /orders/:number`, `POST /orders/:number/decline|start-pickup|depart|deliver` (`{otp, photoUrl?, locationConsent?, lat?, lng?}`).
 
-**Admin (`/admin`):** `GET /users` (`?role=&status=&q=`), `POST /users/:id/status`, `PUT /drivers/:id/owner`,
+**Admin (`/admin`):** `GET /notifications` (`?status=&channel=&orderNumber=`, external messages only, D-149), `GET /users` (`?role=&status=&q=`), `POST /users/:id/status`, `PUT /drivers/:id/owner`,
 `GET /lookup?q=` (order number, receipt number, payment reference, customer id, email or phone → full record with
 audit history), `GET /orders` (`?status=&distributorId=&customerId=&driverId=&paymentStatus=&needsReview=`),
 `GET /dashboard` (`?days=7–90`, default 30: verified sales and orders vs the previous period, daily series, orders by channel guest/customer/distributor, customers, pending approvals, available stock, low stock, top products, recent orders, items needing attention; D-148),
