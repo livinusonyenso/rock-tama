@@ -1,4 +1,5 @@
 import { HttpError } from "./http.mjs";
+import { canonicalState } from "./nigerian-states.mjs";
 
 /**
  * Small input validators. Each returns the normalised value or throws a 400 naming the field.
@@ -76,7 +77,10 @@ export function phone(value, field = "phone", { optional = false } = {}) {
 }
 
 /** Nigerian state names, stored as given with normalised spacing. Compared case-insensitively. */
+/** A state or region. Nigerian states are stored by their canonical name ("Lagos State" → "Lagos", "Abuja" → "FCT"). */
 export function state(value, field = "state", { optional = false } = {}) {
+  const canonical = canonicalState(value);
+  if (canonical) return canonical;
   return text(value, field, { min: 2, max: 40, pattern: /^[\p{L} .'-]+$/u, optional });
 }
 

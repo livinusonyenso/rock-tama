@@ -5,19 +5,21 @@ import {redirect} from "next/navigation";
 import {z} from "zod";
 import {priceBasket} from "@/lib/server/payments/order";
 import {newOrderReference,savePendingOrder} from "@/lib/server/payments/order-session";
-import {variantById} from "@/content/commerce";
+import {deliveryCoverageHelp,deliveryStates,variantById} from "@/content/commerce";
 import {HONEYPOT_FIELD} from "@/lib/enquiry";
 import {commerceCall,commerceEnabled,rememberOrderToken} from "@/lib/server/commerce-api";
 import {orderHref} from "@/lib/navigation";
 
 /** Customer-facing wording for order-creation failures; the API's own message is used where it is already plain. */
 function orderErrorMessage(code:string,message:string){
- if(["no_distributor_available","distributor_unavailable","insufficient_stock","product_unavailable"].includes(code))return message;
+ if(["insufficient_stock","product_unavailable"].includes(code))return message;
  if(code==="invalid_input")return `Please check your details: ${message}`;
  if(code==="rate_limited")return "Too many orders from this connection. Please try again later.";
  return "Your order could not be placed right now. Your basket has been kept; please try again shortly.";
 }
-export type CheckoutState={status:"idle"|"invalid"|"error";message?:string;errors?:Record<string,string>};
+export type CheckoutState={status:"idle"|"invalid"|"error";message?:string;errors?:Record<string,string>;
+ /** D-150: no distributor covers this state; the form offers support contact links. Holds the state's label. */
+ coverageState?:string};
 const schema=checkoutDetailsSchema.extend({
  notes:z.string().trim().max(500,"Use 500 characters or fewer."),
  consent:z.literal("yes","Please agree that we may contact you about this request."),
@@ -47,6 +49,10 @@ export async function submitCheckout(_previous:CheckoutState,form:FormData):Prom
    contact:{name:c.name,email:c.email,phone:c.phone},
    delivery:{address:c.address,city:c.city,state:c.state,notes:c.notes||undefined},
   }});
+  if(!result.ok&&["no_distributor_available","distributor_unavailable"].includes(result.error.code)){
+   const label=deliveryStates.find(s=>s.value===c.state)?.label??c.state;
+   return {status:"error",message:deliveryCoverageHelp.message.replace("{state}",label),coverageState:label};
+  }
   if(!result.ok)return {status:"error",message:orderErrorMessage(result.error.code,result.error.message)};
   await rememberOrderToken(result.data.order.orderNumber,result.data.accessToken);
   await saveCheckoutProfile({name:c.name,email:c.email,phone:c.phone,address:c.address,city:c.city,state:c.state});

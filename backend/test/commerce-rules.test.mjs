@@ -205,3 +205,31 @@ test("email failures: refused messages are permanent, outages are retried, provi
   assert.equal(sentBody.subject, "ROCK-TAMA: New order to deliver");
   assert.deepEqual(sentBody.to, ["c@d.test"]);
 });
+
+test("delivery states are stored by one canonical name (D-150)", async () => {
+  const { canonicalState, NIGERIAN_STATES } = await import("../src/nigerian-states.mjs");
+  const { state } = await import("../src/validate.mjs");
+  assert.equal(NIGERIAN_STATES.length, 37);
+  for (const [input, expected] of [["Lagos", "Lagos"], ["lagos", "Lagos"], ["  Lagos   State ", "Lagos"], ["Cross River State", "Cross River"], ["Abuja", "FCT"],
+    ["FCT (Abuja)", "FCT"], ["Federal Capital Territory", "FCT"], ["akwa ibom", "Akwa Ibom"], ["Nassarawa", "Nasarawa"]]) {
+    assert.equal(canonicalState(input), expected, input);
+    assert.equal(state(input), expected, input);
+  }
+  assert.equal(canonicalState("Greater Accra"), null);
+  assert.equal(state("Teststate abc"), "Teststate abc"); // other regions pass through unchanged
+  assert.throws(() => state("<script>"), { code: "invalid_input" });
+});
+
+test("the storefront's state picker sends exactly the canonical state names (D-150)", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { canonicalState, NIGERIAN_STATES } = await import("../src/nigerian-states.mjs");
+  const source = await readFile(new URL("../../frontend/content/accounts.ts", import.meta.url), "utf8").catch(() => null);
+  if (!source) return; // backend checked out on its own
+  const list = source.match(/export const nigerianStates[^=]*=\s*\[([^\]]+)\]/)?.[1];
+  assert.ok(list, "nigerianStates not found in frontend/content/accounts.ts");
+  const labels = [...list.matchAll(/"([^"]+)"/g)].map((match) => match[1]);
+  // frontend/content/commerce.ts deliveryStates: value = label, except "FCT (Abuja)" → "FCT".
+  const values = labels.map((label) => (label === "FCT (Abuja)" ? "FCT" : label));
+  assert.deepEqual([...values].sort(), [...NIGERIAN_STATES].sort());
+  for (const value of values) assert.equal(canonicalState(value), value);
+});

@@ -7,7 +7,7 @@ export function checkoutJourneys(){
  const base={page:"checkout",kind:"functional",viewports:["mobile","desktop"]};
  const name=`Checkout test ${Date.now()}`;
  const next={evaluate:"(()=>{const next=document.querySelector('[data-checkout-next]');if(next?.checkVisibility())next.click();return true})()"};
- const inputs=values=>Object.entries(values).map(([field,text])=>({type:{selector:`#checkout-${field}`,text}}));
+ const inputs=values=>Object.entries(values).map(([field,text])=>(field==='state'?{select:{selector:'#checkout-state',value:text}}:{type:{selector:`#checkout-${field}`,text}}));
  const contact=inputs({name,email:"checkout@example.com",phone:"+2348031234567"});
  const delivery=inputs({address:"12 Test Street",city:"Enugu",state:"Enugu",notes:"Reception delivery"});
  const fill=[next,...contact,next,...delivery,{check:'input[name="consent"]'}];

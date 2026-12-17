@@ -1,11 +1,12 @@
 // Local development only (D-144): gives the approved demo distributor a business profile and stock, and the
-// approved demo driver a vehicle profile, online in Enugu. Uses the real API over HTTP as those accounts, so
+// approved demo driver a vehicle profile, online in Enugu. Also sets up the regional demo distributors (D-150). Uses the real API over HTTP as those accounts, so
 // every rule (validation, approval, tenant scoping) applies. Run seed-local-demo-accounts.mjs --approve first.
 //
 //   node backend/scripts/seed-local-commerce.mjs [--api http://127.0.0.1:4000] [--origin http://localhost:3000]
 //
 // Refuses any API that is not on this machine.
 import { parseArgs } from "node:util";
+import { regionalDemoDistributors } from "./local-demo-distributors.mjs";
 
 const { values } = parseArgs({ options: { api: { type: "string", default: "http://127.0.0.1:4000" }, origin: { type: "string", default: "http://localhost:3000" } } });
 const api = new URL(values.api);
@@ -42,6 +43,19 @@ for (const productId of ["750-single", "750-pack12", "1500-single", "1500-carton
   await call(distributor, "PUT", `/distributor/stock/${productId}`, { onHand: 500, lowStockThreshold: 20, minOrderQty: 1, available: true });
 }
 console.log("Distributor: profile (Enugu, covers Enugu/Anambra/Lagos) and 500 of each product.");
+
+// D-150: regional demo distributors (accounts from seed-local-demo-accounts.mjs --approve).
+for (const regional of regionalDemoDistributors) {
+  const cookie = await signIn(regional.email);
+  await call(cookie, "PUT", "/distributor/profile", {
+    businessName: regional.company, pickupAddress: regional.pickupAddress, pickupState: regional.state,
+    pickupLat: regional.pickupLat, pickupLng: regional.pickupLng, coverageStates: regional.coverageStates, acceptsOrders: true, autoAccept: true,
+  });
+  for (const productId of ["750-single", "750-pack12", "1500-single", "1500-carton"]) {
+    await call(cookie, "PUT", `/distributor/stock/${productId}`, { onHand: 500, lowStockThreshold: 20, minOrderQty: 1, available: true });
+  }
+  console.log(`Distributor: ${regional.company} (${regional.state}, covers ${regional.coverageStates.join("/")}) and 500 of each product.`);
+}
 
 const driver = await signIn("driver.demo@example.test");
 await call(driver, "PUT", "/driver/profile", { vehicleDetails: "White van (demo)", vehicleRegistration: "DEM0001", capacityUnits: 200, serviceStates: ["Enugu", "Anambra", "Lagos"] });

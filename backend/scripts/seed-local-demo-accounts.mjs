@@ -3,6 +3,7 @@ import pg from "pg";
 import { hashPassword, verifyPassword } from "../src/auth/security.mjs";
 import { findUserForLogin, insertRegisteredUser } from "../src/auth/store.mjs";
 import { validateRegistration } from "../src/auth/validation.mjs";
+import { regionalDemoDistributors } from "./local-demo-distributors.mjs";
 
 const password = "RockTama-Local-Demo-Only!";
 const common = {
@@ -43,6 +44,11 @@ const accounts = [
     hasStorage: true,
     hasVehicle: false,
   },
+  // D-150: one demo distributor per region; profiles and stock come from seed-local-commerce.mjs.
+  ...regionalDemoDistributors.map(({ email, company, city, state, coverageStates }) => ({
+    ...common, city, state, accountType: "distributor", email, name: `${company} Owner`, position: "Owner", company,
+    businessType: "wholesaler", cacNumber: "", supplyAreas: coverageStates.join(", "), monthlyVolume: "under_50", hasStorage: true, hasVehicle: true,
+  })),
 ];
 
 async function seed(db) {

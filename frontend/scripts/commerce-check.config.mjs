@@ -12,14 +12,27 @@ export function commerceJourneys() {
   const seed = { evaluate: `localStorage.setItem('rocktama.basket.v1',${JSON.stringify(JSON.stringify(basket))});window.dispatchEvent(new Event('rocktama:basket'));true` };
   const ready = { waitFor: "!!document.querySelector('form[aria-label=\"Checkout order request\"]')" };
   const next = { evaluate: "(()=>{const next=document.querySelector('[data-checkout-next]');if(next?.checkVisibility())next.click();return true})()" };
-  const inputs = (values) => Object.entries(values).map(([field, text]) => ({ type: { selector: `#checkout-${field}`, text } }));
+  const inputs = (values) => Object.entries(values).map(([field, text]) => (field === "state" ? { select: { selector: "#checkout-state", value: text } } : { type: { selector: `#checkout-${field}`, text } }));
   const fill = [next, ...inputs({ name: "Commerce Test", email: "commerce.test@example.com", phone: "+2348031234567" }), next,
     ...inputs({ address: "12 Test Street", city: "Enugu", state: "Enugu", notes: "Gate 2" }), { check: 'input[name="consent"]' }];
   const placeOrder = [seed, ready, ...fill, { click: "[data-checkout-submit]" }, { waitFor: "/^\\/orders\\/RT-ORD-\\d{8}-[A-Z0-9]{6}$/.test(location.pathname) && !!document.querySelector('[data-order-status]')" }];
   const base = { page: "checkout", kind: "functional", selector: "main", viewports: ["mobile", "desktop"] };
   const main = "document.querySelector('main:not([hidden])')";
 
+  const uncovered = [seed, ready, next, ...inputs({ name: "Coverage Test", email: "coverage.test@example.com", phone: "+2348031234567" }), next,
+    ...inputs({ address: "3 Test Road", city: "Damaturu", state: "Yobe" }), { check: 'input[name="consent"]' }, { click: "[data-checkout-submit]" },
+    { waitFor: `!!${main}.querySelector('[data-checkout-error=coverage]')` }];
+
   return [
+    {
+      // D-150: Yobe has no demo distributor (backend/scripts/local-demo-distributors.mjs).
+      ...base, name: "commerce-no-distributor-support",
+      actions: uncovered,
+      expect: [
+        { name: "no distributor for the state: call and WhatsApp support offered, no order created, basket kept", js: `(()=>{const a=${main}.querySelector('[data-checkout-error=coverage]');return /deliver to Yobe/.test(a.textContent) && /call our support team/.test(a.textContent) && !!a.querySelector('a[href^="tel:+234"]') && !!a.querySelector('a[href*="wa.me"][href*="Yobe"]') && location.pathname==='/checkout' && JSON.parse(localStorage.getItem('rocktama.basket.v1')).length===2})()` },
+        { name: "the state is a picker of the 36 states and the FCT with canonical values", js: `(()=>{const s=${main}.querySelector('#checkout-state');const v=[...s.options].map(o=>o.value).filter(Boolean);return s.tagName==='SELECT' && v.length===37 && [...s.options].some(o=>o.value==='FCT'&&o.textContent==='FCT (Abuja)') && s.value==='Yobe'})()` },
+      ],
+    },
     {
       ...base, name: "commerce-guest-order-created",
       actions: placeOrder,

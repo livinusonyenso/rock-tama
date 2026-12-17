@@ -86,6 +86,13 @@ moves money on its own.
    lock the delivery until an admin resets it) and an optional photo URL and location (only with consent).
 7. **Settle**: an admin generates settlements for a period and marks each one paid after paying it manually.
 
+### State names (D-150)
+
+Every state the API accepts (delivery, pickup, coverage, addresses, driver service states) goes through `state()`,
+which stores Nigerian states by their canonical name from `backend/src/nigerian-states.mjs` ("Lagos State" →
+"Lagos", "Abuja" → "FCT"). The storefront's picker sends those names. When no distributor covers the state the
+order is refused with `no_distributor_available` and checkout points the customer to support.
+
 ### Driver matching (`backend/src/logistics/scoring.mjs`)
 
 Candidates: approved drivers who are platform-managed or belong to the order's distributor.
