@@ -472,3 +472,13 @@ PostgreSQL, Docker Compose, ECR and deployment require separate owner approval a
 - The image prints no certificate number or day, so the card shows "Award year 2026"; `issuedOn` 2026-01-01 only gates display and is never shown. Noted to the owner: the faint background watermark is misspelled ("ORGANESTION GE NIGEIA").
 - Published as WebP (full 1174×1280, 127 KB; thumbnail 720×785, 59 KB) by `scripts/prepare-certificates.mjs --only son-mancap-award-2026` from the private original `frontend/certificate/image.png`; the raw 1.3 MB PNG copy was removed from `public/`. Layout: 1 card per row on phones, 2 from 640px, 4 from 1280px (was 3 from 1024px).
 
+
+## D-156 — Checkout fills in a signed-in account's contact details (not the address)
+
+**APPROVED 2026-12-21 (owner: "populate with their user's name, email and phone number with capacity to edit"; contact info and delivery address might be different; "go on").**
+
+- **Problem:** `checkoutIdentity()` only knew the D-127 demo session, so customers signed in with a real API account got an empty checkout form.
+- **Rule:** with `COMMERCE_API=enabled` and a signed-in account (`currentAccount()`, any role), checkout fills in **name, email and phone** from the account. Each value is kept only if checkout would accept it (same `checkoutDetailsSchema` rules); otherwise that field stays empty. Every field stays editable, and the order uses what was submitted.
+- **Not filled:** delivery address, city, state and notes, even when the account has an address. Delivery addresses often differ (gift, office, relative), and a silently filled address can send an order to the wrong place. A "Use my account address" button was offered and left out.
+- **Note:** "Signed in as … Your contact details are filled in from your account. Add your delivery address." Guests and an unreachable API keep today's empty form; the demo-session path (signed profile cookie) is unchanged.
+- **Not changed:** edits at checkout are not saved back to the account.

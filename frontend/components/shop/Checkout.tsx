@@ -30,6 +30,8 @@ export function Checkout({initialDetails,signedInEmail,savedDetails=false,commer
  const lines=useBasket();const [state,action,pending]=useActionState(submitCheckout,initial);
  const [values,setValues]=useState(()=>{const v={name:"",email:"",phone:"",address:"",city:"",state:"",notes:"",...initialDetails};return {...v,state:deliveryStateValue(v.state)}});
  const [useSavedDetails,setUseSavedDetails]=useState(savedDetails);
+ // D-156: a signed-in account fills in name and phone (not the address); edits stay free.
+ const contactFromAccount=!savedDetails&&!!initialDetails?.name&&!!initialDetails?.phone;
  const [storageError,setStorageError]=useState("");const form=useRef<HTMLFormElement>(null);const status=useRef<HTMLDivElement>(null);
  const [navigation, setNavigation] = useState(initialNavigation);
  const [contactErrors, setContactErrors] = useState<Record<string, string>>({});
@@ -107,7 +109,7 @@ export function Checkout({initialDetails,signedInEmail,savedDetails=false,commer
   </ol>
  </nav>
  <div className={styles.details}>
- {signedInEmail&&<p data-checkout-panel="contact" className="rounded-button border border-line-card bg-cream-200 p-4 text-sm">Signed in as <strong className="break-all">{signedInEmail}</strong>. {showSavedDetails?"Your saved contact and delivery details are ready to use.":"Your email is filled in. Add your remaining contact and delivery details to continue."}</p>}
+ {signedInEmail&&<p data-checkout-panel="contact" className="rounded-button border border-line-card bg-cream-200 p-4 text-sm">Signed in as <strong className="break-all">{signedInEmail}</strong>. {showSavedDetails?"Your saved contact and delivery details are ready to use.":contactFromAccount?"Your contact details are filled in from your account. Add your delivery address.":"Your email is filled in. Add your remaining contact and delivery details to continue."}</p>}
  {showSavedDetails?<section data-saved-checkout-details className={styles.panel} aria-labelledby="saved-checkout-heading">
   <div className="flex items-center justify-between gap-4">
    <h2 id="saved-checkout-heading" className="font-serif text-2xl font-bold text-forest-heading">Your saved details</h2>

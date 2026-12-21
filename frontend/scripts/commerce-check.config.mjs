@@ -78,9 +78,58 @@ export function commerceJourneys() {
       actions: [{ evaluate: "location.href='/orders/RT-ORD-20261210-ZZZZZZ';true" }, { waitFor: "document.readyState==='complete' && /not found|could not be found|404/i.test(document.body.innerText)" }],
       expect: [{ name: "someone else's (or a made-up) order number is not found without its token", js: "!document.querySelector('[data-order]')" }],
     },
+    ...accountPrefillJourneys({ seed, ready, next, inputs, main }),
     ...distributorJourneys(main),
     ...driverJourneys(main),
     ...adminJourneys(placeOrder),
+  ];
+}
+
+/**
+ * D-156: a signed-in account fills in checkout's name, email and phone (editable); never the delivery address,
+ * even though the seeded customer has one on their account ("1 Demo Test Street, Enugu").
+ */
+function accountPrefillJourneys({ seed, ready, next, inputs, main }) {
+  const login = [{ clearCookies: true }, { navigate: "/account/login" }, { waitFor: "!!document.querySelector('form[aria-label=\"Account login\"] button[type=submit]:not([disabled])')" },
+    { type: { selector: "#auth-email", text: "customer.demo@example.test" } }, { type: { selector: "#auth-password", text: "RockTama-Local-Demo-Only!" } },
+    { click: "form[aria-label=\"Account login\"] button[type=submit]" }, { waitFor: "location.pathname.startsWith('/account/dashboard')", timeout: 30000 },
+    { navigate: "/checkout" }, seed, ready, { waitFor: "document.querySelector('#checkout-email')?.value==='customer.demo@example.test'" }];
+  // Replace a controlled input's value the way typing would, so React sees the change.
+  const replace = (selector, text) => ({ evaluate: `(()=>{const i=document.querySelector(${JSON.stringify(selector)});Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(i,${JSON.stringify(text)});i.dispatchEvent(new Event('input',{bubbles:true}));return true})()` });
+  const value = (id) => `document.querySelector('#checkout-${id}').value`;
+  const base = { page: "checkout", kind: "functional", selector: "main", viewports: ["mobile", "desktop"] };
+  return [
+    {
+      ...base, name: "commerce-account-contact-prefill", actions: [...login, next],
+      expect: [
+        { name: "name, email and phone come from the account", js: `${value("name")}==='Demo Customer' && ${value("email")}==='customer.demo@example.test' && ${value("phone")}==='+234 000 000 0000'` },
+        { name: "delivery address, city, state and notes are left for the customer", js: `${value("address")}==='' && ${value("city")}==='' && ${value("state")}==='' && ${value("notes")}===''` },
+        { name: "the signed-in note says contact details came from the account", js: "/contact details are filled in from your account\\. Add your delivery address\\./.test(document.querySelector('p[data-checkout-panel=contact]').textContent)" },
+        { name: "filled fields stay editable", js: "['name','email','phone'].every(f=>{const i=document.querySelector('#checkout-'+f);return !i.readOnly && !i.disabled})" },
+      ],
+    },
+    {
+      ...base, name: "commerce-account-contact-edited-order",
+      actions: [...login, next, replace("#checkout-name", "Edited Buyer"), replace("#checkout-phone", "+2348031234567"), next,
+        ...inputs({ address: "7 Gift Avenue", city: "Enugu", state: "Enugu" }), { check: 'input[name="consent"]' }, { click: "[data-checkout-submit]" },
+        { waitFor: "/^\\/orders\\/RT-ORD-\\d{8}-[A-Z0-9]{6}$/.test(location.pathname) && !!document.querySelector('[data-order-status]')", timeout: 30000 }],
+      expect: [
+        { name: "the order is delivered to the address typed at checkout, not the account address", js: `!!${main}.querySelector('[data-order-status=received]') && /7 Gift Avenue/.test(${main}.textContent) && !/1 Demo Test Street/.test(${main}.textContent)` },
+        { name: "the order stores the edited name and phone, still linked to the signed-in account", server: async ({ evaluate }) => {
+          const orderNumber = await evaluate("location.pathname.split('/').pop()");
+          if (!/^RT-ORD-\d{8}-[A-Z0-9]{6}$/.test(orderNumber)) return false;
+          const row = execFileSync("docker", ["exec", "rocktama-db-1", "psql", "-U", "rocktama_app", "-d", "rocktama", "-Atc",
+            `SELECT o.contact_name, o.contact_phone, o.contact_email, u.email FROM commerce.orders o LEFT JOIN auth.users u ON u.id = o.customer_id WHERE o.order_number = '${orderNumber}'`], { encoding: "utf8" }).trim();
+          return row === "Edited Buyer|+2348031234567|customer.demo@example.test|customer.demo@example.test";
+        } },
+      ],
+    },
+    {
+      ...base, name: "commerce-guest-checkout-empty", actions: [{ clearCookies: true }, { navigate: "/checkout" }, seed, ready, next],
+      expect: [
+        { name: "a guest starts with an empty form and no signed-in note", js: `['name','email','phone','address','city'].every(f=>document.querySelector('#checkout-'+f).value==='') && !document.querySelector('p[data-checkout-panel=contact]')` },
+      ],
+    },
   ];
 }
 
