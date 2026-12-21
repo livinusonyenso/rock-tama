@@ -10,18 +10,16 @@ import { whatsappChatHref } from "@/lib/contact";
 
 /**
  * Customer testimonials: server-rendered card design with a lightweight continuous-motion island.
- * Shows a visible note while the content is sample data.
+ * Not rendered while the quotes are sample data (D-161): the live site shows only real customer feedback.
  */
 export function TestimonialsSection() {
+  if (testimonials.sample) return null;
   return (
     <section id="testimonials" aria-labelledby="testimonials-heading" className="bg-ivory-50 py-12 lg:py-16">
       <Container size="wide">
         <Reveal>
           <SectionHeading id="testimonials-heading" eyebrow={testimonials.eyebrow} title={testimonials.heading} eyebrowLines />
         </Reveal>
-        {testimonials.sample && (
-          <p data-sample-notice="" className="mx-auto mt-3 max-w-2xl text-center text-sm text-ink-700">{testimonials.sampleNotice}</p>
-        )}
         <Reveal delay={80} className="mt-8">
           <TestimonialSlider
             label={testimonials.sliderLabel}

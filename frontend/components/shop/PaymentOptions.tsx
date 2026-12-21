@@ -12,7 +12,7 @@ const MODE_NOTE:Partial<Record<PaymentMode,string>>={test:"Demo: card payments o
 
 /**
  * Payment method choice (D-124): card via Paystack (or the test gateway) and bank transfer with a transaction
- * ID and/or receipt. Both forms are server actions; amounts are re-priced on the server.
+ * ID and/or receipt. Bank transfer is hidden while the bank details are demo placeholders (D-161). Both forms are server actions; amounts are re-priced on the server.
  */
 export function PaymentOptions({amount,orderRef,mode,card,transfer,bank,receiptAccept}:Props){
  const [method,setMethod]=useState<"card"|"transfer">("card");
@@ -27,13 +27,13 @@ export function PaymentOptions({amount,orderRef,mode,card,transfer,bank,receiptA
   </label>);
  const error=method==="card"?cardState:transferState;
  return <div>
-  <fieldset className="grid gap-3"><legend className="sr-only">Payment method</legend>{option("card",card.title,card.text,"shopping-cart")}{option("transfer",transfer.title,transfer.text,"building")}</fieldset>
+  <fieldset className="grid gap-3"><legend className="sr-only">Payment method</legend>{option("card",card.title,card.text,"shopping-cart")}{!bank.placeholder&&option("transfer",transfer.title,transfer.text,"building")}</fieldset>
   {error.status==="error"&&<div ref={alertRef} tabIndex={-1} role="alert" className="mt-4 rounded-button border border-error p-3 text-sm text-error focus-ring">{error.message}{error.message?.includes("expired")&&<> <Link href="/checkout" className="underline">Return to checkout</Link></>}</div>}
   {method==="card"?(
    <form action={cardAction} data-card-form className="mt-6">
     {MODE_NOTE[mode]&&<p data-mode-note className="mb-3 rounded-button bg-gold-700 px-3 py-2 text-sm font-semibold text-white">{MODE_NOTE[mode]}</p>}
     <button type="submit" disabled={cardPending||mode==="unavailable"} className="flex min-h-13 w-full cursor-pointer items-center justify-center gap-2 rounded-button bg-forest-850 px-5 font-semibold uppercase tracking-nav text-on-dark focus-ring disabled:cursor-not-allowed disabled:opacity-60">{cardPending?"Opening secure card payment…":`Pay ${amount} with card`}<Icon name="arrow-right" className="size-5 text-gold-500"/></button>
-    {mode==="unavailable"&&<p className="mt-2 text-sm text-gold-700">Card payment is temporarily unavailable. Please pay by bank transfer or contact us.</p>}
+    {mode==="unavailable"&&<p className="mt-2 text-sm text-gold-700">Card payment is temporarily unavailable. Please {bank.placeholder?"":"pay by bank transfer or "}contact us.</p>}
     <p className="mt-2 text-center text-xs text-ink-700">You’ll enter your card details on Paystack’s secure page, then return here.</p>
    </form>
   ):(

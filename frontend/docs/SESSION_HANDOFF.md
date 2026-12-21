@@ -1,5 +1,7 @@
 # Session Handoff
 
+**Launch content (D-161), 2026-12-21:** the owner is launching the live site. Only lab-backed claims remain (all claims verified, no launch placeholders). Sample testimonials, "#" social icons and demo bank transfer are hidden until real data exists (set `testimonials.sample: false`, add https socials, put real bank details in `content/payment.ts` with `placeholder: false`). Next in this launch: Task 2 (payments strict on any host with `DEPLOY_MODE=production`, robots/sitemap/metadata, remove noindex) and Task 3 (commerce on in production, fixes `/orders` 404).
+
 **Form errors (D-160), 2026-12-21:** failing fields show a red label and border in every form (`globals.css`); account forms mark every failing field with its message on Next/submit. Journeys: `scripts/form-errors.config.mjs`. If a CSS edit seems missing from a build, delete `.next/cache/turbopack` (stale cache seen once). Open bug for owner: checkout without a state shows "Invalid input: expected string, received undefined".
 
 **Pending buyers (D-159), 2026-12-21:** pending drivers and distributors are signed in for shopping: their orders are linked to the account and listed under My purchases; driver/distributor work still needs approval. 

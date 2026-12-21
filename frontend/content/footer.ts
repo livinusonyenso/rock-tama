@@ -27,14 +27,9 @@ export const footer = {
     unavailable: "Newsletter coming soon.",
   },
   /**
-   * Social links shown in the reference (Instagram, Facebook, LinkedIn, YouTube). Owner (D-111): use "#" until
-   * the official URLs exist. Replace each "#" with the official https URL; "#" entries block strict production
-   * launches (content/launch.ts). Never guess handles.
+   * Social links (the reference shows Instagram, Facebook, LinkedIn, YouTube). Empty until the owner supplies the
+   * official https URLs (D-161: the "#" icons were removed for launch); the footer hides the list when empty.
+   * Add e.g. { label: "Instagram", icon: "instagram", href: "https://…" }. Never guess handles.
    */
-  socials: [
-    { label: "Instagram", icon: "instagram", href: "#" },
-    { label: "Facebook", icon: "facebook", href: "#" },
-    { label: "LinkedIn", icon: "linkedin", href: "#" },
-    { label: "YouTube", icon: "youtube", href: "#" },
-  ] as readonly { label: string; icon: IconName; href: `https://${string}` | "#" }[],
+  socials: [] as readonly { label: string; icon: IconName; href: `https://${string}` | "#" }[],
 };

@@ -5,13 +5,9 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { homeQuality } from "@/content/home";
 import { qualityIndicators } from "@/content/highlights";
 import { claims } from "@/content/claims";
-import { canShowCertification } from "@/lib/certification";
-import { siteDate } from "@/lib/site-date";
 
-export async function QualitySection() {
-  const certification = homeQuality.certification;
-  // No date lookup, badge or ISO wording unless both evidence and explicit configuration permit it.
-  const showCertificate = certification.enabled && canShowCertification(certification, claims.iso22000.status, await siteDate());
+/** No ISO badge: no ISO 22000 certificate has been supplied (D-161). Certificates live in CertificatesSection. */
+export function QualitySection() {
   return (
     <section id="quality" aria-labelledby="quality-heading" className="pt-8 pb-6 lg:pt-6 lg:pb-9">
       <Container size="wide" className="grid items-center gap-6 md:grid-cols-2 xl:flex xl:flex-wrap xl:gap-x-0 xl:pr-8 xl:pl-52 min-[90rem]:pr-20 min-[90rem]:pl-56">
@@ -32,12 +28,6 @@ export async function QualitySection() {
             </li>
           ))}
         </ul>
-        {showCertificate && (
-          <div data-certification="iso22000" className="flex items-center gap-4 md:col-span-2 xl:basis-full">
-            <span className="rounded-full border-2 border-gold-700 p-5 text-center font-serif text-xl font-bold text-forest-heading">ISO<br />22000</span>
-            <p className="text-sm text-ink-900">{claims.iso22000.text}</p>
-          </div>
-        )}
       </Container>
     </section>
   );

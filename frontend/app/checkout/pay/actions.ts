@@ -24,7 +24,7 @@ async function clientKey(){const h=await headers();return h.get("x-forwarded-for
  * (or the test gateway). A fresh payment reference per attempt (Paystack rejects re-used references).
  */
 export async function payWithCard():Promise<PayState>{
- const unavailable="Card payment isn't available right now. Please try again shortly, pay by bank transfer, or contact us.";
+ const unavailable=`Card payment isn't available right now. Please try again shortly${payment.transfer.placeholder?"":", pay by bank transfer"}, or contact us.`;
  const order=await readPendingOrder();
  if(!order)return {status:"error",message:EXPIRED};
  if(isRateLimited(`payment:${await clientKey()}`,10,10*60*1000))return {status:"error",message:"Too many payment attempts from this connection. Please wait a few minutes and try again."};
@@ -58,6 +58,8 @@ const SIGNATURES:{ext:string;type:string;test:(b:Buffer)=>boolean}[]=[
  * customer is told it awaits confirmation. Receipts are checked by content (magic bytes), not by file name.
  */
 export async function submitTransfer(_previous:PayState,form:FormData):Promise<PayState>{
+ // D-161: no transfers to demo bank details; the option is hidden until the real account is in content/payment.ts.
+ if(payment.transfer.placeholder)return {status:"error",message:"Bank transfer isn't available yet. Please pay by card or contact us."};
  const order=await readPendingOrder();
  if(!order)return {status:"error",message:EXPIRED};
  if(isRateLimited(`transfer:${await clientKey()}`,5,10*60*1000))return {status:"error",message:"Too many submissions from this connection. Please wait a few minutes and try again."};

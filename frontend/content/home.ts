@@ -36,17 +36,16 @@ export const homeOrigin: HomeOriginContent = {
   location: { latitude: 6.06042, longitude: 7.08306 },
   indicators: [
     { icon: "map-pin", label: "Nanka,\nAnambra State, Nigeria" },
-    { icon: "leaf", label: "Naturally\nProtected Source", claim: "naturallyProtectedSource" },
-    { icon: "layers", label: "Preserved\nNatural Purity", claim: "preservedNaturalPurity" },
+    { icon: "leaf", label: "Spring Water\nLab Tested", claim: "labAnalysisRawWater" },
+    { icon: "layers", label: "NAFDAC\nReg. 01-3901L", claim: "nafdacRegistration" },
   ],
 };
 
 export const homeQuality = {
   eyebrow: "Quality & Safety",
-  heading: "Purity You Can Trust",
-  headingClaim: "qualityPurityTrust",
+  heading: "Tested & Registered",
+  headingClaim: "labTestedAndNafdacRegistered",
   description: "ROCK-TAMA natural spring water from Nanka, Anambra State, Nigeria.",
-  certification: { enabled: false, certificate: null } satisfies import("@/lib/certification").Certification,
 } as const;
 
 export const homeSupply = {

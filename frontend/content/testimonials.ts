@@ -1,12 +1,10 @@
 /**
  * Homepage testimonials (D-111). SAMPLE content (owner: "use domain data for now"): these are not real
- * customers. While `sample` is true the section shows a visible note and strict production launches are
- * blocked (content/launch.ts). Replace with genuine quotes, given with the customer's permission, then set
+ * customers. While `sample` is true the homepage does not render the section (D-161). Replace with genuine quotes, given with the customer's permission, then set
  * `sample: false`. Quotes deliberately avoid product, quality or process claims.
  */
 export const testimonials = {
   sample: true,
-  sampleNotice: "Sample testimonials for preview. They will be replaced with real customer feedback before launch.",
   eyebrow: "Testimonials",
   heading: "What Our Customers Say",
   shareLabel: "Share your testimonial on WhatsApp",

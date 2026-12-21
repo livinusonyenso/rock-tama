@@ -1,6 +1,6 @@
 # Progress
 
-_Last updated: 2026-12-17_
+_Last updated: 2026-12-21_
 
 ## Current state
 
@@ -14,6 +14,7 @@ _Last updated: 2026-12-17_
 
 | Date | Task | Verification |
 |---|---|---|
+| 2026-12-21 | **D-161 launch content**: six lab-backed claims verified (Okeson reports, owner-confirmed) with corrected wording (TDS 7–8 mg/L, pH 6.6, unobjectionable taste); unproven claims, ISO badge code, closed-carton artwork, sample testimonials, "#" social icons and demo bank transfer removed or hidden | lint, tsc, build pass; browser: home sections + checkout pay 356/358, gallery + checkout functional 102/103, shop/product/quality/our-story/certificates 309/309 (the 3 failures are the known intermittent `/checkout` "fonts loaded" check); screenshots of trust strip, origin, quality, footer inspected; `unverifiedClaims()` 0 and `launchPlaceholders()` empty |
 | 2026-12-17 | **D-154 no-driver options + purchase history**: admin "Assign anyway" (note required, waives all but the delivery limit) and outside drivers (name/phone, admin records pickup/departure, delivery needs the customer's code, release before pickup; migration 009); `GET /orders` for every approved role with "My purchases" links in admin, driver and distributor portals | backend `npm test` 44/44 · `npm run test:compose` 53/53 (new: override rules and audit, busy never overridable, outside-driver flow incl. wrong code/release/403s, history per account) · journeys 63/63 incl. new read-only `commerce-admin-no-driver-options` · admin screenshot reviewed · lint/tsc/build ✓ · migration 009 applied locally |
 | 2026-12-17 | **D-155 SON MANCAP award certificate**: fourth Certificates card from the owner's image (award year only, no invented date), WebP copies via `prepare-certificates.mjs --only`, raw PNG removed from `public/`, grid 1/2/4 | `scripts/certification-check.mjs` 16/16 · visual `certificates` 98/98 across seven widths (four verified claims, award card text/link, cards per row) · desktop and tablet screenshots reviewed · lint/tsc/build ✓ |
 | 2026-12-17 | **D-153 simple passwords**: new passwords need at least 8 characters (was 15), API and registration form; hint "At least 8 characters." | backend `npm test` 44/44 (new: 7 refused, 8 and 128 accepted) · `npm run test:compose` 50/50 (after clearing local `auth.rate_limits`, tripped by repeated runs) · live registration through the site: 8 chars → 202, 7 → 400; page shows the new hint · `npx tsc --noEmit` ✓ · `npm run lint` ✓ · `npm run build` ✓ |
