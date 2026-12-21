@@ -49,6 +49,8 @@ services:
       # by phone or WhatsApp. Must match the image's build mode (deploy/build-release.sh).
       DEPLOY_MODE: production
       PAYSTACK_SECRET_KEY: ''
+      # D-163: orders, My purchases, receipts, admin console and dashboards use the commerce API.
+      COMMERCE_API: enabled
     networks:
       edge:
         ipv4_address: 172.30.10.3
@@ -72,7 +74,10 @@ services:
       DATABASE_URL_FILE: /run/secrets/api_url
       AUTH_ORIGIN: https://${SHOP_HOST:?},https://${API_HOST:?}
       TRUST_PROXY: 172.30.10.2,172.30.10.3
-    secrets: [api_url]
+      # D-163: commerce on. The secret file is copied from SSM by ec2/deploy.sh; production refuses the sandbox gateway.
+      COMMERCE_TOKEN_SECRET_FILE: /run/secrets/commerce_token
+      DEPLOY_MODE: production
+    secrets: [api_url, commerce_token]
     networks: [edge, data]
     depends_on:
       db:
@@ -176,3 +181,5 @@ secrets:
     file: /opt/rocktama/secrets/migrator-url
   api_url:
     file: /opt/rocktama/secrets/api-url
+  commerce_token:
+    file: /opt/rocktama/secrets/commerce-token-secret
