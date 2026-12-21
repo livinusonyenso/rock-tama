@@ -1,5 +1,7 @@
 # Session Handoff
 
+**Driver IDs (D-158), 2026-12-21:** plate field says "Vehicle plate number … Not your licence number"; plates accept 2–12 letters/numbers ignoring spaces, hyphens, dashes, slashes, dots (form + API). The form requires the Nigerian licence pattern (AKW06968AA2); the API still accepts 8–15.
+
 **Checkout hints, 2026-12-21:** Address and City in the checkout delivery panel have example placeholders (owner request).
 
 **Checkout contact prefill (D-156), 2026-12-21:** with `COMMERCE_API=enabled`, a signed-in account gets name, email and phone filled in at checkout (editable); the delivery address is never filled in (owner decision). Journeys `commerce-account-contact-*` and `commerce-guest-checkout-empty` sign in as `customer.demo@example.test`. **Welcome email (D-157), 2026-12-21:** every new account gets one `account.welcome` email (outbox, same transaction as the account; none for an existing email; only when commerce is on). Wording in `backend/src/commerce/email-templates.mjs`. Rebuild the API container after backend changes (done locally). Registering in browser journeys now sends real local emails to `@example.test` addresses.

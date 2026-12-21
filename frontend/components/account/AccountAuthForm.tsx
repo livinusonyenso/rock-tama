@@ -78,10 +78,13 @@ export function AccountAuthForm({mode,accountType="customer",demoEnabled=false,t
   }
   if(key==="identification"){
    if(values.idType==="nin"&&!/^[0-9]{11}$/.test(code("idNumber")))return "Your NIN has 11 digits.";
-   if(licence&&!/^[A-Z0-9]{8,15}$/.test(code("idNumber")))return "Enter your licence number as printed on the card (8 to 15 letters and numbers).";
-   if(licence&&(!values.licenceExpiry||values.licenceExpiry<now.toISOString().slice(0,10)))return "Your driver’s licence must not be expired.";
+   // Nigerian licence numbers: 3 letters, 5 digits, 2 letters, 1 or 2 digits (AKW06968AA2). The API accepts any 8 to 15.
+   if(licence&&!/^[A-Z]{3}[0-9]{5}[A-Z]{2}[0-9]{1,2}$/.test(code("idNumber")))return "Enter your licence number as printed on the card, for example AKW06968AA2.";
+   if(licence&&!values.licenceExpiry)return "Enter your licence expiry date.";
+   if(licence&&values.licenceExpiry<now.toISOString().slice(0,10))return "Your driver’s licence must not be expired.";
   }
-  if(key==="vehicle"&&!/^[A-Z0-9]{5,10}$/.test(code("plateNumber")))return "Enter your vehicle’s plate number, for example ABC-123DE.";
+  // D-158: same rule as the API: spaces, hyphens, en/em dashes, slashes and dots ignored; 2 to 12 letters and numbers.
+  if(key==="vehicle"&&!/^[A-Z0-9]{2,12}$/.test(text("plateNumber").toUpperCase().replace(/[\s\-\u2013\u2014/.]/g,"")))return "Enter your vehicle’s plate number (letters and numbers), for example ABC-123DE.";
   if(key==="business"&&text("cacNumber")&&!/^(RC|BN|IT)[0-9]{4,8}$/.test(code("cacNumber")))return "A CAC number starts with RC, BN or IT followed by digits, for example RC123456. Leave it empty if you are not registered.";
   if(key==="signin"){
    const length=[...(values.password??"")].length;
@@ -153,7 +156,7 @@ export function AccountAuthForm({mode,accountType="customer",demoEnabled=false,t
   {key:"address",title:copy.addressLegend,content:<>{field("street","Street address","street-address",{hint:accountType==="customer"?"Where we should deliver your water.":undefined})}
    <div className="grid gap-5 sm:grid-cols-2">{field("city","City or town","address-level2",{max:60})}{select("state","State",states,"Choose a state")}</div></>},
   ...(accountType==="driver"?[{key:"vehicle" as const,title:"Vehicle and availability",content:<>{select("vehicleType","Vehicle type",vehicleTypes,"Choose your vehicle")}
-   {field("plateNumber","Plate number","off",{max:12,hint:"For example ABC-123DE."})}
+   {field("plateNumber","Vehicle plate number","off",{max:20,hint:"The number plate on your vehicle, for example ABC-123DE. Not your licence number."})}
    {field("operatingArea","Areas you can deliver to","off",{hint:"Cities or towns, for example Awka, Nnewi, Onitsha."})}
    {select("availability","Availability",availabilities,"Choose your availability")}</>}]:[]),
   ...(accountType==="distributor"?[{key:"supply" as const,title:"Supply",content:<>{field("supplyAreas","Areas you want to supply","off",{max:200,hint:"Cities, towns or markets."})}

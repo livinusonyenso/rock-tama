@@ -74,11 +74,15 @@ function yearsBetween(from, to) {
 }
 
 /** Upper-case letters and digits only (spaces and hyphens removed), within a length range. */
-function normalizeCode(value, pattern) {
+function normalizeCode(value, pattern, separators = /[\s-]/g) {
   if (typeof value !== "string" || value.length > 40) return null;
-  const code = value.toUpperCase().replace(/[\s-]/g, "");
+  const code = value.toUpperCase().replace(separators, "");
   return pattern.test(code) ? code : null;
 }
+
+// Plates (D-158) also drop slashes, dots and en/em dashes (phone keyboards type those for "-"). Stored cleaned.
+export const PLATE_SEPARATORS = /[\s\-\u2013\u2014/.]/g;
+export const PLATE_PATTERN = /^[A-Z0-9]{2,12}$/;
 
 function legacyDistributor(body) {
   const email = normalizeEmail(body.email);
@@ -129,7 +133,7 @@ export function validateRegistration(body, today = new Date()) {
       if (!expiry || expiry < new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()))) return null;
       licenceExpiry = body.licenceExpiry;
     } else if (body.licenceExpiry !== "") return null;
-    const plateNumber = normalizeCode(body.plateNumber, /^[A-Z0-9]{5,10}$/);
+    const plateNumber = normalizeCode(body.plateNumber, PLATE_PATTERN, PLATE_SEPARATORS);
     const operatingArea = normalizeLabel(body.operatingArea, 150);
     if (!vehicleTypes.includes(body.vehicleType) || !plateNumber || !operatingArea || !availabilities.includes(body.availability)) return null;
     return {

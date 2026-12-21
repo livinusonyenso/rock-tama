@@ -88,10 +88,14 @@ test("drivers must be 18 to 80, with a valid, unexpired ID and the right expiry 
     { idType: "drivers_licence", idNumber: "ABC12345AA67", licenceExpiry: "" },
     { idType: "drivers_licence", idNumber: "ABC12345AA67", licenceExpiry: "2026-11-23" },
     { idType: "drivers_licence", idNumber: "AB12", licenceExpiry: "2028-01-31" },
-    { licenceExpiry: "2028-01-31" }, { plateNumber: "A1" }, { vehicleType: "helicopter" }, { availability: "sometimes" }, { operatingArea: "" },
+    { licenceExpiry: "2028-01-31" }, { plateNumber: "A" }, { plateNumber: "ABC123DE45678" }, { plateNumber: "ABC_123" }, { vehicleType: "helicopter" }, { availability: "sometimes" }, { operatingArea: "" },
   ]) assert.equal(validateRegistration({ ...driver, ...invalid }, today), null, JSON.stringify(invalid));
   assert.ok(validateRegistration({ ...driver, dateOfBirth: "2008-11-24" }, today), "18 today is allowed");
   assert.ok(validateRegistration({ ...driver, idType: "drivers_licence", idNumber: "ABC12345AA67", licenceExpiry: "2026-11-24" }, today), "expires today is still valid");
+  // D-158: plates ignore spaces, hyphens, en/em dashes, slashes and dots, and are stored cleaned (2 to 12 characters).
+  for (const [typed, stored] of [["ABC-123DE", "ABC123DE"], ["abc 123 de", "ABC123DE"], ["ABC–123DE", "ABC123DE"], ["ABC/123.DE", "ABC123DE"], ["FG 12", "FG12"], ["LSR-123-XA-9999", "LSR123XA9999"]]) {
+    assert.equal(validateRegistration({ ...driver, plateNumber: typed }, today)?.profile.plateNumber, stored, typed);
+  }
 });
 
 test("distributors: business details, optional CAC number and yes/no answers", () => {
