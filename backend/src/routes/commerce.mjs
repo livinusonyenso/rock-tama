@@ -16,12 +16,17 @@ import { webhookRouter } from "./webhooks.mjs";
  * Commerce API under /api/v1 (D-143). Same cookie, origin rules and error format as authentication.
  * env is read once for secrets and per request for the payment gateway, so keys can be rotated by restart.
  */
+/** The storefront's public address for links in emails and payment callbacks. */
+export function siteUrl(env, origin) {
+  return (env.PUBLIC_SITE_URL ?? [...authCookieConfig(origin).origins][0]).replace(/\/$/, "");
+}
+
 export function createCommerceRouters({ db, origin, env = process.env }) {
   const cookie = authCookieConfig(origin);
   const context = {
     secret: tokenSecret(env),
     gateway: () => gatewayConfig(env),
-    siteUrl: (env.PUBLIC_SITE_URL ?? [...cookie.origins][0]).replace(/\/$/, ""),
+    siteUrl: siteUrl(env, origin),
     brand: env.BRAND_NAME ?? "ROCK-TAMA Natural Spring Water",
   };
   const guards = commerceGuards({ db, cookie });

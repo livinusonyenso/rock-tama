@@ -53,8 +53,10 @@ async function listen(t, app, run) {
   }
 }
 
-async function withTestApi(t, db, run, { trustProxy = false } = {}) {
-  return listen(t, createApp({ db, authOrigin: origin, trustProxy }), (base) =>
+// welcomeEnv: mount commerce with this env (D-157 welcome emails); otherwise the app reads process.env as before.
+async function withTestApi(t, db, run, { trustProxy = false, welcomeEnv } = {}) {
+  const app = welcomeEnv ? createApp({ db, authOrigin: origin, trustProxy, env: welcomeEnv, commerce: true }) : createApp({ db, authOrigin: origin, trustProxy });
+  return listen(t, app, (base) =>
     run(async (endpoint, { body, method = "POST", headers = { origin }, raw } = {}) => {
       const requestHeaders = new Headers(headers);
       if (body !== undefined) requestHeaders.set("content-type", "application/json");
@@ -410,6 +412,41 @@ test("account types: customers start approved, drivers and distributors pending,
     await assert.rejects(db.query("INSERT INTO auth.users (email, name, role, password_hash) VALUES ($1, 'x', 'distributor', $2)",
       [`${randomUUID()}@example.test`, hash]), { code: "23514" }, "a distributor needs a company");
     await db.query("ROLLBACK TO SAVEPOINT attempt");
+  });
+});
+
+test("a new account gets one welcome email; an existing email gets none (D-157)", { skip, timeout: 20_000 }, async (t) => {
+  const welcomeEnv = { COMMERCE_TOKEN_SECRET: randomUUID().replaceAll("-", "").repeat(2), PUBLIC_SITE_URL: "https://shop.example/" };
+  const queued = (db, email) => db.query(
+    `SELECT n.dedupe_key, n.channel, n.event, n.status, n.address, n.payload, n.user_id = u.id AS for_account
+     FROM commerce.notifications n JOIN auth.users u ON u.id = n.user_id WHERE u.email = $1`, [email]).then((r) => r.rows);
+
+  await inRuntimeTransaction(t, async (request, db) => {
+    const customer = typed("customer");
+    assert.equal((await request("register", { body: customer })).status, 202);
+    const [{ dedupe_key: key, ...row }, ...more] = await queued(db, customer.email);
+    assert.equal(more.length, 0, "email only, no in-app copy");
+    assert.match(key, /^account\.welcome:[0-9a-f-]{36}:email$/);
+    assert.deepEqual(row, {
+      channel: "email", event: "account.welcome", status: "pending", address: null, for_account: true,
+      payload: { name: "Chidi Eze", role: "customer", status: "approved", siteUrl: "https://shop.example" },
+    });
+
+    const driver = typed("driver");
+    assert.equal((await request("register", { body: driver })).status, 202);
+    assert.deepEqual((await queued(db, driver.email)).map((r) => [r.payload.role, r.payload.status]), [["driver", "pending"]]);
+    assert.ok(!JSON.stringify(await queued(db, driver.email)).includes("12345678901"), "no ID number in the email payload");
+
+    // Registering the same email again: same response, account untouched, nothing more queued.
+    const again = await request("register", { body: { ...customer, name: "Mallory" } });
+    assert.deepEqual([again.status, again.body], [202, received]);
+    assert.equal((await queued(db, customer.email)).length, 1);
+  }, { welcomeEnv });
+
+  await inRuntimeTransaction(t, async (request, db) => {
+    const customer = typed("customer");
+    assert.equal((await request("register", { body: customer })).status, 202);
+    assert.equal((await queued(db, customer.email)).length, 0, "without the commerce worker nothing is queued");
   });
 });
 

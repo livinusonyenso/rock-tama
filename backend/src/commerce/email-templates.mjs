@@ -5,6 +5,7 @@
  */
 
 const subjects = {
+  "account.welcome": "Welcome",
   "order.received": "We received your order",
   "order.status": "Your order status changed",
   "order.assigned": "New order to deliver",
@@ -36,7 +37,39 @@ const deliveryLines = (delivery = {}) => [
   ...(delivery.notes ? [`Delivery notes: ${delivery.notes}`] : []),
 ];
 
+const ROLE_NAMES = { driver: "delivery driver", distributor: "distributor" };
+
+// D-157: sent once when an account is created. Drivers and distributors start pending until an admin approves them.
+function welcome(p) {
+  const site = p.siteUrl ?? "";
+  const greeting = p.name ? `Hello ${p.name},` : "Hello,";
+  const body = p.role === "customer" || p.status === "approved"
+    ? [
+      "Welcome to ROCK-TAMA Natural Spring Water. Your account is ready.",
+      "",
+      "Sign in when you shop and your name, email and phone are filled in for you at checkout, and your orders are kept in one place.",
+      "",
+      `Shop: ${site}/shop`,
+      `Your orders: ${site}/orders`,
+    ]
+    : [
+      `Thank you for registering with ROCK-TAMA as a ${ROLE_NAMES[p.role] ?? "partner"}.`,
+      "",
+      "Our team is reviewing your details. We will contact you when your account is approved; until then you can sign in to see its status.",
+      "",
+      `Sign in: ${site}/account/login`,
+    ];
+  return [
+    greeting,
+    "",
+    ...body,
+    "",
+    `If you did not create this account, please contact us: ${site}/contact`,
+  ];
+}
+
 const templates = {
+  "account.welcome": welcome,
   "order.assigned": (p) => [
     ...(p.test ? [TEST_LINE, ""] : []),
     "You have a new paid order to deliver.",

@@ -482,3 +482,13 @@ PostgreSQL, Docker Compose, ECR and deployment require separate owner approval a
 - **Not filled:** delivery address, city, state and notes, even when the account has an address. Delivery addresses often differ (gift, office, relative), and a silently filled address can send an order to the wrong place. A "Use my account address" button was offered and left out.
 - **Note:** "Signed in as … Your contact details are filled in from your account. Add your delivery address." Guests and an unreachable API keep today's empty form; the demo-session path (signed profile cookie) is unchanged.
 - **Not changed:** edits at checkout are not saved back to the account.
+
+## D-157 — Welcome email when an account is created
+
+**APPROVED 2026-12-21 (owner: "when user create account send them welcome message"; briefing approved with "go on").**
+
+- **When:** `POST /api/v1/auth/register` creates a **new** account. The account and one `account.welcome` email are written in the same transaction (`withTransaction`), through the existing outbox (`notify()`, key `account.welcome:<userId>`, email channel only, no in-app copy). The worker sends it like every other email (Resend when `NOTIFY_LIVE=enabled`, retries, status in `GET /admin/notifications`).
+- **Existing email:** nothing is created and nothing is sent; the response stays the identical 202, so registration still does not reveal which emails have accounts.
+- **Only with commerce on:** the outbox worker runs only when `COMMERCE_TOKEN_SECRET` is set, so without it no welcome is queued (nothing piles up unsent). Seeded and operator-created accounts (`seed-local-demo-accounts.mjs`, `create-admin.mjs`) get no email.
+- **Wording** (`backend/src/commerce/email-templates.mjs`), subject "ROCK-TAMA: Welcome": customers (and any account that starts approved) hear the account is ready, with Shop and Your orders links; drivers and distributors hear their details are being reviewed, with a sign-in link. Every version ends "If you did not create this account, please contact us: <site>/contact", because registration does not verify email ownership. Links use `PUBLIC_SITE_URL`, else the first `AUTH_ORIGIN` (now one `siteUrl()` helper shared with receipts and payment callbacks). The payload holds name, role, status and site URL only; never ID numbers.
+- `insertRegisteredUser()` now returns the new account's `{ id, status }` or `null` (was true/false).

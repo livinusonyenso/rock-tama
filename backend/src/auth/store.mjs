@@ -4,6 +4,7 @@ const publicUserColumns = "id, email, name, company, phone, location, role, stat
 // The requested role is checked again, and the starting status chosen, by a database trigger (005).
 // A driver's identity is written in the same statement, so an account never exists without it (or vice versa);
 // the API role cannot read that table back (006). An existing email inserts nothing at all.
+// Returns the new account's { id, status }, or null when the email already had an account.
 export async function insertRegisteredUser(db, registration, passwordHash) {
   const { email, name, company, phone, location, role, vehicleType, profile, identity } = registration;
   const values = [email, name, company, phone, location, role, vehicleType, JSON.stringify(profile ?? {}), passwordHash];
@@ -11,16 +12,19 @@ export async function insertRegisteredUser(db, registration, passwordHash) {
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, statement_timestamp(), $9)
      ON CONFLICT (email) DO NOTHING`;
   if (!identity) {
-    const { rowCount } = await db.query(user, values);
-    return rowCount === 1;
+    const { rows } = await db.query(`${user} RETURNING id, status`, values);
+    return rows[0] ?? null;
   }
-  const { rowCount } = await db.query(
-    `WITH created AS (${user} RETURNING id)
-     INSERT INTO auth.driver_identities (user_id, id_type, id_number, licence_expiry)
-     SELECT id, $10, $11, $12::date FROM created`,
+  const { rows } = await db.query(
+    `WITH created AS (${user} RETURNING id, status),
+     identity AS (
+       INSERT INTO auth.driver_identities (user_id, id_type, id_number, licence_expiry)
+       SELECT id, $10, $11, $12::date FROM created
+     )
+     SELECT id, status FROM created`,
     [...values, identity.idType, identity.idNumber, identity.licenceExpiry],
   );
-  return rowCount === 1;
+  return rows[0] ?? null;
 }
 
 export async function findUserForLogin(db, email) {

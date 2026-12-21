@@ -8,6 +8,8 @@ import {
   insertRegisteredUser, insertSession, pruneExpiredAuthRows, recordFailures,
 } from "./store.mjs";
 import { validateLogin, validateRegistration } from "./validation.mjs";
+import { withTransaction } from "../commerce/db.mjs";
+import { notify } from "../commerce/notify.mjs";
 
 const registrationLimit = { limit: 10, seconds: 3600 };
 // Login limits count failed attempts only (D-133). A correct password never adds to them.
@@ -42,7 +44,11 @@ function tooManyAttempts(response, retryAfter) {
   return fail(response, 429, "rate_limited", "Too many attempts. Try again later.");
 }
 
-export function createAuthRouter({ db, origin }) {
+/**
+ * welcome: { siteUrl } to queue a welcome email for each new account (D-157), or null. Only set when the commerce
+ * worker runs, so nothing piles up unsent. The email is queued in the same transaction as the account.
+ */
+export function createAuthRouter({ db, origin, welcome = null }) {
   const router = express.Router();
   const cookie = authCookieConfig(origin);
   const { requireSession } = createSessionGuards({ db, cookie });
@@ -95,7 +101,19 @@ export function createAuthRouter({ db, origin }) {
       // New and already-registered emails take the same path and get the same response, so registration
       // does not reveal which emails have accounts. An existing account is never modified.
       const passwordHash = await hashPassword(registration.password);
-      await insertRegisteredUser(db, registration, passwordHash);
+      if (!welcome) {
+        await insertRegisteredUser(db, registration, passwordHash);
+      } else {
+        await withTransaction(db, async (tx) => {
+          const created = await insertRegisteredUser(tx, registration, passwordHash);
+          // An existing email creates nothing and is sent nothing; the response below stays the same.
+          if (!created) return;
+          await notify(tx, {
+            key: `account.welcome:${created.id}`, recipient: { userId: created.id }, event: "account.welcome", channels: ["email"],
+            payload: { name: registration.name, role: registration.role, status: created.status, siteUrl: welcome.siteUrl },
+          });
+        });
+      }
       return response.status(202).json({ registration: { status: "received" } });
     });
   });

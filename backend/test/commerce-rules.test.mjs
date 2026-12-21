@@ -185,6 +185,26 @@ test("assignment emails carry what each recipient needs (D-149)", () => {
     { subject: "ROCK-TAMA: We received your order", text: "We received your order\nOrder: RT-ORD-20261217-ABCDEF" });
 });
 
+test("welcome emails fit the account type (D-157)", () => {
+  const siteUrl = "https://shop.example";
+  const customer = renderEmail({ event: "account.welcome", payload: { name: "Ada Buyer", role: "customer", status: "approved", siteUrl } });
+  assert.equal(customer.subject, "ROCK-TAMA: Welcome");
+  for (const part of ["Hello Ada Buyer,", "Your account is ready.", "Shop: https://shop.example/shop", "Your orders: https://shop.example/orders",
+    "If you did not create this account, please contact us: https://shop.example/contact"]) {
+    assert.ok(customer.text.includes(part), part);
+  }
+  assert.ok(!customer.text.includes("reviewing"));
+
+  for (const [role, label] of [["driver", "delivery driver"], ["distributor", "distributor"]]) {
+    const pending = renderEmail({ event: "account.welcome", payload: { name: "Emeka", role, status: "pending", siteUrl } });
+    for (const part of [`registering with ROCK-TAMA as a ${label}.`, "Our team is reviewing your details.", "Sign in: https://shop.example/account/login",
+      "If you did not create this account"]) {
+      assert.ok(pending.text.includes(part), `${role}: ${part}`);
+    }
+    assert.ok(!pending.text.includes("Your account is ready."), role);
+  }
+});
+
 test("a paid order keeps its distributor only while the distributor can take orders", () => {
   const ok = { role: "distributor", status: "approved", accepts_orders: true };
   assert.equal(assignmentProblem(ok), null);

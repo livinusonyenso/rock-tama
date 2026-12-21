@@ -1,7 +1,7 @@
 import express from "express";
 import { createAuthRouter } from "./auth/router.mjs";
 import "./commerce/db.mjs";
-import { createCommerceRouters } from "./routes/commerce.mjs";
+import { createCommerceRouters, siteUrl } from "./routes/commerce.mjs";
 
 /**
  * commerce: mount the commerce API (D-143). Defaults to on when COMMERCE_TOKEN_SECRET is set, so the
@@ -41,7 +41,9 @@ export function createApp({ db, authOrigin, trustProxy = false, env = process.en
 
   if (authOrigin !== undefined) {
     if (!db) throw new Error("Authentication requires a database");
-    app.use("/api/v1/auth", createAuthRouter({ db, origin: authOrigin }));
+    // D-157: welcome emails go through the commerce outbox, whose worker only runs with commerce on.
+    const welcome = commerce ? { siteUrl: siteUrl(env, authOrigin) } : null;
+    app.use("/api/v1/auth", createAuthRouter({ db, origin: authOrigin, welcome }));
     if (commerce) {
       const { webhooks, api } = createCommerceRouters({ db, origin: authOrigin, env });
       app.use("/api/v1/payments", webhooks);
