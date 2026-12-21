@@ -1,5 +1,7 @@
 # Session Handoff
 
+**Pending buyers (D-159), 2026-12-21:** pending drivers and distributors are signed in for shopping: their orders are linked to the account and listed under My purchases; driver/distributor work still needs approval. Awaiting approval: red labels and borders for failing fields across every form (briefed 2026-12-21).
+
 **Driver IDs (D-158), 2026-12-21:** plate field says "Vehicle plate number … Not your licence number"; plates accept 2–12 letters/numbers ignoring spaces, hyphens, dashes, slashes, dots (form + API). The form requires the Nigerian licence pattern (AKW06968AA2); the API still accepts 8–15.
 
 **Checkout hints, 2026-12-21:** Address and City in the checkout delivery panel have example placeholders (owner request).

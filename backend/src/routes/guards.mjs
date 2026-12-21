@@ -5,7 +5,8 @@ import { route } from "../http.mjs";
 
 /**
  * Session guards for commerce routes. Identity, role and status always come from PostgreSQL (D-133).
- * - optionalSession: guests allowed; only an approved account counts as signed in.
+ * - optionalSession: guests allowed; an approved or pending account counts as signed in, so purchases are linked to
+ *   the buyer's account even before a driver or distributor is approved (D-159). Suspended or rejected: guest.
  * - requireRole(...roles): approved accounts of these roles (from auth/access.mjs).
  * - requireAccount(...roles): pending accounts too, for setting up a profile before approval.
  */
@@ -15,7 +16,7 @@ export function commerceGuards({ db, cookie }) {
   const optionalSession = route(async (request, response, next) => {
     const token = readSessionToken(request.get("cookie"), cookie.name);
     const user = token ? await findSessionUser(db, hashValue(token)) : null;
-    response.locals.user = user?.status === "approved" ? user : null;
+    response.locals.user = user && ["approved", "pending"].includes(user.status) ? user : null;
     next();
   });
 

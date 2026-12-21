@@ -592,6 +592,31 @@ test("commerce: checkout, payment, receipts, stock, matching, delivery, tenancy 
     assert.equal((await api("/orders")).status, 401);
   });
 
+  await t.test("purchases (D-159): pending drivers and distributors buy as themselves; suspended accounts buy as guests", async () => {
+    const buy = (as) => api("/orders", { method: "POST", as, key: randomUUID(),
+      body: { lines: [{ productId: "750-single", quantity: 1 }], delivery, contact: { name: "Pending Buyer", email: "pending.buyer@example.test", phone: "+234 803 444 5555" } } });
+    const linkedTo = async (number) => (await migrator.query("SELECT customer_id FROM commerce.orders WHERE order_number = $1", [number])).rows[0].customer_id;
+
+    for (const pending of [await user("driver", { status: "pending", vehicleType: "van" }), await user("distributor", { status: "pending" })]) {
+      const created = await buy(pending);
+      assert.equal(created.status, 201, JSON.stringify(created.body));
+      const number = created.body.order.orderNumber;
+      assert.equal(await linkedTo(number), pending.id, "the order belongs to the pending account");
+      const history = await api("/orders?pageSize=100", { as: pending });
+      assert.equal(history.status, 200, JSON.stringify(history.body));
+      assert.deepEqual(history.body.items.map((row) => row.orderNumber), [number]);
+      assert.equal((await api(`/orders/${number}`, { as: pending })).status, 200, "opens it signed in, without the link token");
+    }
+    const waiting = await user("driver", { status: "pending", vehicleType: "van" });
+    assert.equal((await api("/driver/dashboard", { as: waiting })).status, 403, "approval still gates driver work");
+
+    const suspended = await user("customer", { status: "suspended" });
+    const created = await buy(suspended);
+    assert.equal(created.status, 201, JSON.stringify(created.body));
+    assert.equal(await linkedTo(created.body.order.orderNumber), null, "a suspended account buys as a guest");
+    assert.equal((await api("/orders", { as: suspended })).status, 403, "no purchase list for a suspended account");
+  });
+
   await t.test("suspension ends sessions and blocks access", async () => {
     const result = await api(`/admin/users/${driver.id}/status`, { method: "POST", as: admin, body: { status: "suspended", reason: "test suspension" } });
     assert.equal(result.body.user.previousStatus, "approved");

@@ -79,6 +79,7 @@ export function commerceJourneys() {
       expect: [{ name: "someone else's (or a made-up) order number is not found without its token", js: "!document.querySelector('[data-order]')" }],
     },
     ...accountPrefillJourneys({ seed, ready, next, inputs, main }),
+    ...pendingDriverPurchaseJourneys({ seed, ready, next, inputs, main }),
     ...distributorJourneys(main),
     ...driverJourneys(main),
     ...adminJourneys(placeOrder),
@@ -132,6 +133,37 @@ function accountPrefillJourneys({ seed, ready, next, inputs, main }) {
       ],
     },
   ];
+}
+
+/**
+ * D-159: a newly registered driver (pending approval) buys while signed in; the order is theirs and appears under
+ * My purchases. Registers one fresh driver per run through the site's own gateway (counts towards register_ip).
+ */
+function pendingDriverPurchaseJourneys({ seed, ready, next, inputs, main }) {
+  const email = `rocktama-d159-${Date.now().toString(36)}@example.test`;
+  const password = "D159 browser test passphrase";
+  const driver = { accountType: "driver", email, password, name: "Pending Driver", phone: "+234 803 765 4321", street: "1 Test Road", city: "Enugu", state: "Enugu", consent: true,
+    dateOfBirth: "1990-05-17", idType: "drivers_licence", idNumber: "AKW06968AA2", licenceExpiry: "2030-01-31", vehicleType: "van", plateNumber: "ABC-123DE", operatingArea: "Enugu", availability: "weekends" };
+  const register = { evaluate: `fetch('/api/v1/auth/register',{method:'POST',headers:{'content-type':'application/json'},body:${JSON.stringify(JSON.stringify(driver))}}).then(r=>r.status===202)` };
+  const login = [{ clearCookies: true }, { navigate: "/account/login" }, register, { waitFor: "!!document.querySelector('form[aria-label=\"Account login\"] button[type=submit]:not([disabled])')" },
+    { type: { selector: "#auth-email", text: email } }, { type: { selector: "#auth-password", text: password } },
+    { click: "form[aria-label=\"Account login\"] button[type=submit]" }, { waitFor: "location.pathname!=='/account/login'", timeout: 30000 }];
+  const buy = [{ navigate: "/checkout" }, seed, ready, { waitFor: `document.querySelector('#checkout-email')?.value===${JSON.stringify(email)}` }, next, next,
+    ...inputs({ address: "9 Purchase Street", city: "Enugu", state: "Enugu" }), { check: 'input[name="consent"]' }, { click: "[data-checkout-submit]" },
+    { waitFor: "/^\\/orders\\/RT-ORD-\\d{8}-[A-Z0-9]{6}$/.test(location.pathname) && !!document.querySelector('[data-order-status]')", timeout: 30000 },
+    { evaluate: "window.sessionStorage.setItem('d159-order',location.pathname.split('/').pop());true" }];
+  return [{
+    page: "checkout", kind: "functional", selector: "main", viewports: ["desktop"], name: "commerce-pending-driver-purchase",
+    actions: [...login, ...buy, { navigate: "/orders" }, { waitFor: "!!document.querySelector('main h1')" }],
+    expect: [
+      { name: "the pending driver's purchase is linked to their account", server: async () => {
+        const row = execFileSync("docker", ["exec", "rocktama-db-1", "psql", "-U", "rocktama_app", "-d", "rocktama", "-Atc",
+          `SELECT u.email, u.status FROM commerce.orders o JOIN auth.users u ON u.id = o.customer_id WHERE o.contact_email = '${email}'`], { encoding: "utf8" }).trim();
+        return row === `${email}|pending`;
+      } },
+      { name: "My purchases lists it for the signed-in pending driver", js: `${main}.textContent.includes(sessionStorage.getItem('d159-order'))` },
+    ],
+  }];
 }
 
 /** D-145: the seeded local distributor (README demo account) works orders and stock through the real API. */

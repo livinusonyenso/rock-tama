@@ -500,3 +500,12 @@ PostgreSQL, Docker Compose, ECR and deployment require separate owner approval a
 - **Plate field:** labelled "Vehicle plate number", hint "The number plate on your vehicle, for example ABC-123DE. Not your licence number.", up to 20 characters typed.
 - **Plate rule (form and API, `PLATE_PATTERN`/`PLATE_SEPARATORS` in `backend/src/auth/validation.mjs`):** spaces, hyphens, en/em dashes, slashes and dots are ignored, then 2 to 12 letters and numbers (was 5 to 10 with only spaces and hyphens ignored). Stored cleaned (`ABC/123.DE` → `ABC123DE`). Message: "Enter your vehicle’s plate number (letters and numbers), for example ABC-123DE." Trade-off: fewer typos caught; drivers are reviewed by an admin before approval.
 - **Licence number (form only, owner's change):** 3 letters, 5 digits, 2 letters, 1 or 2 digits, for example AKW06968AA2 (spaces and lower case allowed); "Enter your licence expiry date." when the date is missing. The API and database still accept any 8 to 15 letters and numbers, so the form is the stricter check; licences in other formats cannot register through the form.
+
+## D-159 — Purchases by pending drivers and distributors belong to their account
+
+**APPROVED 2026-12-21 (owner: "in drivers purchase should be tied to account, fix it"; briefing approved with "go on").**
+
+- **Problem:** the shop API counted only **approved** accounts as signed in (`optionalSession`). Drivers and distributors start pending, so anything they bought before approval was saved as a guest order, and `GET /orders` and `/orders` ("My purchases") refused them; those orders never appeared on the account, even after approval. Approved drivers were not affected.
+- **Rule:** for buying and for the buyer's own orders (create, view, cancel, pay, verify, transfer, receipts), an **approved or pending** account counts as signed in, so the order's `customer_id` is the buyer. Suspended or rejected accounts buy as guests. `GET /orders` uses `requireAccount` (approved or pending); `/orders` shows the account's purchases to pending accounts. Pending distributors already had the "My purchases" link; pending drivers already had it too.
+- **Unchanged:** approval still gates driver and distributor work (`requireRole`): deliveries, availability, stock, accepting orders, admin.
+- **Earlier guest orders** from pending accounts stay guest orders (reachable through their order link); they are not attached by email, because registration does not verify email ownership (as D-154).

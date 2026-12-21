@@ -28,7 +28,9 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZ
 async function OrderList() {
   if (!commerceEnabled()) notFound();
   const account = await currentAccount();
-  const signedIn = account.state === "signed-in" && account.account.status === "approved";
+  // D-159: pending drivers and distributors are signed in for their own purchases too (currentAccount() only
+  // reports approved or pending accounts as signed in).
+  const signedIn = account.state === "signed-in";
   const history = signedIn ? await commerceCall<Paged<OrderSummary>>("/orders?pageSize=50") : null;
   const guest = await Promise.all((await rememberedOrderNumbers()).map(readOrder));
   const rows = new Map<string, Pick<OrderSummary, "orderNumber" | "statusLabel" | "totalKobo" | "createdAt">>();
