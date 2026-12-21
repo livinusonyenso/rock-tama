@@ -127,6 +127,7 @@ function accountPrefillJourneys({ seed, ready, next, inputs, main }) {
     {
       ...base, name: "commerce-guest-checkout-empty", actions: [{ clearCookies: true }, { navigate: "/checkout" }, seed, ready, next],
       expect: [
+        { name: "address and city show example hints (placeholders, labels kept)", js: "document.querySelector('#checkout-address').placeholder==='House number, street and nearest landmark' && document.querySelector('#checkout-city').placeholder==='Town or city, e.g. Awka' && /Address/.test(document.querySelector('label[for=checkout-address]').textContent)" },
         { name: "a guest starts with an empty form and no signed-in note", js: `['name','email','phone','address','city'].every(f=>document.querySelector('#checkout-'+f).value==='') && !document.querySelector('p[data-checkout-panel=contact]')` },
       ],
     },
