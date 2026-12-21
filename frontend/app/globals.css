@@ -302,3 +302,19 @@
 @media (prefers-reduced-motion: reduce) {
   .media-carousel-slide { transition: none; translate: none !important; }
 }
+
+/*
+ * D-160: a failing field shows a red label and border in every form. "Failing" means the form marked it
+ * (aria-invalid, or data-invalid on a group of radios) or the browser found it empty or malformed after the person
+ * changed it or tried to send the form (:user-invalid). Unlayered on purpose, so it wins over colour utilities.
+ */
+/* "html" lifts it just above form styles such as `.field input` (checkout), which load later with equal weight. */
+html :is(input, select, textarea):is([aria-invalid="true"], :user-invalid) {
+  border-color: var(--color-error);
+}
+/* A label around its field, or the only label next to it in the same box (enquiry forms, bank transfer). */
+label:has(:is(input, select, textarea):is([aria-invalid="true"], :user-invalid)),
+:has(> label:only-of-type):has(> :is(input, select, textarea):is([aria-invalid="true"], :user-invalid)) > label,
+fieldset:is([data-invalid="true"], :has(input[type="radio"]:user-invalid)) > legend {
+  color: var(--color-error);
+}

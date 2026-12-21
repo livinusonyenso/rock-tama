@@ -41,10 +41,15 @@ export function AccountAuthForm({mode,accountType="customer",demoEnabled=false,t
  const [received,setReceived]=useState(false);
  const demo=!register&&demoEnabled;
  const [shown,setShown]=useState(false);const [values,setValues]=useState<Record<string,string>>({});
- const set=(name:string)=>(event:{target:{value:string}})=>setValues(v=>({...v,[name]:event.target.value}));
- const field=(name:string,label:string,autoComplete:string,{type="text",max=150,hint,inputMode,required=true}:{type?:string;max?:number;hint?:string;inputMode?:"numeric"|"text";required?:boolean}={})=><label className="block text-sm font-semibold" htmlFor={`auth-${name}`}>{label}{!required&&<span className="font-normal text-ink-500"> (optional)</span>}<input id={`auth-${name}`} name={name} value={values[name]??""} onChange={set(name)} type={type} autoComplete={autoComplete} inputMode={inputMode} required={required} maxLength={max} aria-describedby={hint?`auth-${name}-hint`:undefined} className={inputClass}/>{hint&&<span id={`auth-${name}-hint`} className="mt-1.5 block text-xs font-normal text-ink-500">{hint}</span>}</label>;
- const select=(name:string,label:string,options:readonly {value:string;label:string}[],placeholder:string)=><label className="block text-sm font-semibold" htmlFor={`auth-${name}`}>{label}<select id={`auth-${name}`} name={name} required value={values[name]??""} onChange={set(name)} className={inputClass}><option value="" disabled>{placeholder}</option>{options.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select></label>;
- const yesNo=(name:string,label:string)=><fieldset><legend className="text-sm font-semibold">{label}</legend><div className="mt-2 flex gap-6">{(["yes","no"] as const).map(answer=><label key={answer} className="flex min-h-11 items-center gap-2 text-sm"><input type="radio" id={`auth-${name}-${answer}`} name={name} value={answer} required checked={values[name]===answer} onChange={set(name)} className="size-4 accent-forest-850 focus-ring"/>{answer==="yes"?"Yes":"No"}</label>)}</div></fieldset>;
+ // D-160: failing fields (name → message): red label and border, message under the field; cleared when edited.
+ const [invalid,setInvalid]=useState<Record<string,string>>({});
+ const unmark=(name:string)=>setInvalid(marks=>Object.fromEntries(Object.entries(marks).filter(([key])=>key!==name)));
+ const set=(name:string)=>(event:{target:{value:string}})=>{setValues(v=>({...v,[name]:event.target.value}));unmark(name);};
+ const fieldError=(name:string)=>invalid[name]&&<span id={`auth-${name}-error`} className="mt-1.5 block text-sm font-normal text-error">{invalid[name]}</span>;
+ const describedBy=(name:string,hint?:boolean)=>[hint&&`auth-${name}-hint`,invalid[name]&&`auth-${name}-error`].filter(Boolean).join(" ")||undefined;
+ const field=(name:string,label:string,autoComplete:string,{type="text",max=150,hint,inputMode,required=true}:{type?:string;max?:number;hint?:string;inputMode?:"numeric"|"text";required?:boolean}={})=><label className="block text-sm font-semibold" htmlFor={`auth-${name}`}>{label}{!required&&<span className="font-normal text-ink-500"> (optional)</span>}<input id={`auth-${name}`} name={name} value={values[name]??""} onChange={set(name)} type={type} autoComplete={autoComplete} inputMode={inputMode} required={required} maxLength={max} aria-invalid={!!invalid[name]} aria-describedby={describedBy(name,!!hint)} className={inputClass}/>{hint&&<span id={`auth-${name}-hint`} className="mt-1.5 block text-xs font-normal text-ink-500">{hint}</span>}{fieldError(name)}</label>;
+ const select=(name:string,label:string,options:readonly {value:string;label:string}[],placeholder:string)=><label className="block text-sm font-semibold" htmlFor={`auth-${name}`}>{label}<select id={`auth-${name}`} name={name} required value={values[name]??""} onChange={set(name)} aria-invalid={!!invalid[name]} aria-describedby={describedBy(name)} className={inputClass}><option value="" disabled>{placeholder}</option>{options.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select>{fieldError(name)}</label>;
+ const yesNo=(name:string,label:string)=><fieldset data-invalid={invalid[name]?"true":undefined} aria-describedby={describedBy(name)}><legend className="text-sm font-semibold">{label}</legend><div className="mt-2 flex gap-6">{(["yes","no"] as const).map(answer=><label key={answer} className="flex min-h-11 items-center gap-2 text-sm"><input type="radio" id={`auth-${name}-${answer}`} name={name} value={answer} required checked={values[name]===answer} onChange={set(name)} className="size-4 accent-forest-850 focus-ring"/>{answer==="yes"?"Yes":"No"}</label>)}</div>{fieldError(name)}</fieldset>;
  const [step,setStep]=useState(0);
  const formRef=useRef<HTMLFormElement>(null);const stepHeading=useRef<HTMLParagraphElement>(null);const moved=useRef(false);
  // After Next/Back, move focus and the view to the new step's heading so every user knows where they are.
@@ -65,55 +70,79 @@ export function AccountAuthForm({mode,accountType="customer",demoEnabled=false,t
  }
 
  /** Friendly checks for one section, before moving on or sending; the API repeats every one of them. */
- function stepProblem(key:StepKey){
+ function stepProblem(key:StepKey):{field:string;message:string}|null{
+  const fail=(field:string,message:string)=>({field,message});
   const code=(name:string)=>text(name).toUpperCase().replace(/[\s-]/g,"");
   const now=new Date();
   if(key==="about"){
-   if(!phonePattern.test(text("phone")))return "Enter a valid phone number with country code.";
+   if(!phonePattern.test(text("phone")))return fail("phone","Enter a valid phone number with country code.");
    if(accountType==="driver"){
     const birth=new Date(`${values.dateOfBirth}T00:00:00Z`);
     const age=now.getUTCFullYear()-birth.getUTCFullYear()-(now.getUTCMonth()<birth.getUTCMonth()||(now.getUTCMonth()===birth.getUTCMonth()&&now.getUTCDate()<birth.getUTCDate())?1:0);
-    if(!values.dateOfBirth||Number.isNaN(age)||age<18||age>80)return "Drivers must be between 18 and 80 years old.";
+    if(!values.dateOfBirth||Number.isNaN(age)||age<18||age>80)return fail("dateOfBirth","Drivers must be between 18 and 80 years old.");
    }
   }
   if(key==="identification"){
-   if(values.idType==="nin"&&!/^[0-9]{11}$/.test(code("idNumber")))return "Your NIN has 11 digits.";
+   if(values.idType==="nin"&&!/^[0-9]{11}$/.test(code("idNumber")))return fail("idNumber","Your NIN has 11 digits.");
    // Nigerian licence numbers: 3 letters, 5 digits, 2 letters, 1 or 2 digits (AKW06968AA2). The API accepts any 8 to 15.
-   if(licence&&!/^[A-Z]{3}[0-9]{5}[A-Z]{2}[0-9]{1,2}$/.test(code("idNumber")))return "Enter your licence number as printed on the card, for example AKW06968AA2.";
-   if(licence&&!values.licenceExpiry)return "Enter your licence expiry date.";
-   if(licence&&values.licenceExpiry<now.toISOString().slice(0,10))return "Your driver’s licence must not be expired.";
+   if(licence&&!/^[A-Z]{3}[0-9]{5}[A-Z]{2}[0-9]{1,2}$/.test(code("idNumber")))return fail("idNumber","Enter your licence number as printed on the card, for example AKW06968AA2.");
+   if(licence&&!values.licenceExpiry)return fail("licenceExpiry","Enter your licence expiry date.");
+   if(licence&&values.licenceExpiry<now.toISOString().slice(0,10))return fail("licenceExpiry","Your driver’s licence must not be expired.");
   }
   // D-158: same rule as the API: spaces, hyphens, en/em dashes, slashes and dots ignored; 2 to 12 letters and numbers.
-  if(key==="vehicle"&&!/^[A-Z0-9]{2,12}$/.test(text("plateNumber").toUpperCase().replace(/[\s\-\u2013\u2014/.]/g,"")))return "Enter your vehicle’s plate number (letters and numbers), for example ABC-123DE.";
-  if(key==="business"&&text("cacNumber")&&!/^(RC|BN|IT)[0-9]{4,8}$/.test(code("cacNumber")))return "A CAC number starts with RC, BN or IT followed by digits, for example RC123456. Leave it empty if you are not registered.";
+  if(key==="vehicle"&&!/^[A-Z0-9]{2,12}$/.test(text("plateNumber").toUpperCase().replace(/[\s\-\u2013\u2014/.]/g,"")))return fail("plateNumber","Enter your vehicle’s plate number (letters and numbers), for example ABC-123DE.");
+  if(key==="business"&&text("cacNumber")&&!/^(RC|BN|IT)[0-9]{4,8}$/.test(code("cacNumber")))return fail("cacNumber","A CAC number starts with RC, BN or IT followed by digits, for example RC123456. Leave it empty if you are not registered.");
   if(key==="signin"){
    const length=[...(values.password??"")].length;
-   if(length<8||length>128)return "Choose a password of at least 8 characters.";
-   if(values.password!==values.confirmPassword)return "The passwords do not match.";
+   if(length<8||length>128)return fail("password","Choose a password of at least 8 characters.");
+   if(values.password!==values.confirmPassword)return fail("confirmPassword","The passwords do not match.");
   }
-  return "";
+  return null;
+ }
+
+ /**
+  * D-160: mark every field the browser finds empty or malformed inside `scope` (one step, or the whole form), with a
+  * message under each and focus on the first. Returns true when something was marked.
+  */
+ function markMissing(scope:HTMLFormElement|HTMLFieldSetElement|null|undefined){
+  const failing=[...(scope?.elements??[])].filter((element):element is HTMLInputElement|HTMLSelectElement=>(element instanceof HTMLInputElement||element instanceof HTMLSelectElement)&&!element.checkValidity());
+  if(!failing.length)return false;
+  const marks:Record<string,string>={};
+  for(const element of failing){
+   if(marks[element.name])continue;
+   marks[element.name]=element.name==="consent"?"Please agree to how we use your details."
+    :element.validity.valueMissing?(element instanceof HTMLSelectElement||element.type==="radio"?"Choose an answer.":"This field is required.")
+    :element.validationMessage;
+  }
+  setInvalid(marks);setError("Please check the fields marked in red.");failing[0].focus();
+  return true;
+ }
+
+ /** One of our own checks failed: mark that field, say why, and move to it. */
+ function markProblem(problem:{field:string;message:string}){
+  setInvalid({[problem.field]:problem.message});setError(problem.message);
+  requestAnimationFrame(()=>formRef.current?.querySelector<HTMLElement>(`#auth-${problem.field}`)?.focus());
  }
 
  /** Phone step-by-step: check this step's fields (browser rules, then ours) before showing the next one. */
  function next(){
-  const fieldset=formRef.current?.querySelector<HTMLFieldSetElement>(`[data-step="${step}"]`);
-  const invalid=fieldset?[...fieldset.elements].find(element=>element instanceof HTMLInputElement||element instanceof HTMLSelectElement?!element.checkValidity():false) as HTMLInputElement|HTMLSelectElement|undefined:undefined;
-  if(invalid){setError("");invalid.reportValidity();return;}
-  const problem=stepProblem(steps[step].key);if(problem)return setError(problem);
-  setError("");goTo(step+1);
+  if(markMissing(formRef.current?.querySelector<HTMLFieldSetElement>(`[data-step="${step}"]`)))return;
+  const problem=stepProblem(steps[step].key);if(problem)return markProblem(problem);
+  setError("");setInvalid({});goTo(step+1);
  }
 
  function submit(event:FormEvent<HTMLFormElement>){
   event.preventDefault();setError("");
-  const form=new FormData(event.currentTarget);
   const password=values.password??"";
+  const stepped=register&&window.matchMedia(phoneQuery).matches;
+  // Enter in a field on an earlier phone step means "Next", not "send".
+  if(stepped&&step<steps.length-1)return next();
+  // Every earlier phone step was checked on Next; on wider screens (and the last phone step) check the whole form.
+  if(markMissing(event.currentTarget))return;
   if(register){
-   const stepped=window.matchMedia(phoneQuery).matches;
-   // Enter in a field on an earlier phone step means "Next", not "send".
-   if(stepped&&step<steps.length-1)return next();
-   for(const [index,{key}] of steps.entries()){const problem=stepProblem(key);if(problem){if(stepped&&index!==step)goTo(index);return setError(problem);}}
-   if(form.get("consent")!=="yes")return setError("Please agree to how we use your details.");
+   for(const [index,{key}] of steps.entries()){const problem=stepProblem(key);if(problem){if(stepped&&index!==step)goTo(index);return markProblem(problem);}}
   }
+  setInvalid({});
   const payload=register?registration():{email:values.email?.trim()??"",password};
   startTransition(async()=>{
    try{
@@ -175,15 +204,15 @@ export function AccountAuthForm({mode,accountType="customer",demoEnabled=false,t
  return <><nav aria-label="Account" className="mb-7 grid grid-cols-2 border-b border-line-card text-center text-sm font-semibold"><Link href="/account/login" aria-current={!register?"page":undefined} className={`focus-ring border-b-2 px-3 py-4 ${!register?"border-gold-700 text-forest-850":"border-transparent text-ink-500"}`}>Log in</Link><Link href="/account/register" aria-current={register?"page":undefined} className={`focus-ring border-b-2 px-3 py-4 ${register?"border-gold-700 text-forest-850":"border-transparent text-ink-500"}`}>Register</Link></nav>
  {register&&<div className={step>0?"max-md:hidden":undefined}>{typePicker}</div>}
  <p id="account-availability" className={`${register&&step>0?"max-md:hidden ":""}mb-6 rounded-button border border-line-card bg-cream-200 p-4 text-sm leading-relaxed`}>{register?copy.intro:accountCopy.login.intro}{demo&&" Demo access (development and staging only): enter any email and choose “Open demo dashboard”; no real account is used."} For help, <Link href="/contact" className="text-gold-700 underline">contact our team</Link>.</p>
- <form ref={formRef} method="post" onSubmit={submit} className="grid gap-5" aria-label={register?`${copy.label} registration`:"Account login"} data-account-type={register?accountType:undefined}>
+ <form ref={formRef} method="post" noValidate onSubmit={submit} className="grid gap-5" aria-label={register?`${copy.label} registration`:"Account login"} data-account-type={register?accountType:undefined}>
  {register&&<div className="md:hidden"><p ref={stepHeading} tabIndex={-1} data-register-progress={`${step+1}/${steps.length}`} className="scroll-mt-4 text-sm font-semibold text-forest-850 outline-none">{stepCopy.step} {step+1} {stepCopy.of} {steps.length} · {steps[step]?.title}</p><div aria-hidden="true" className="mt-2 h-1.5 overflow-hidden rounded-full bg-cream-200"><div className="h-full rounded-full bg-gold-700" style={{width:`${(step+1)/steps.length*100}%`}}/></div></div>}
  {steps.map(({title,content},index)=>section(index,title,content))}
  {!register&&<>{field("email","Email address","email",{type:"email",max:254})}{passwordFields}</>}
- {register&&<><label className={`${finalOnly} flex items-start gap-3 text-sm leading-relaxed`}><input type="checkbox" name="consent" value="yes" required className="mt-1 size-4 shrink-0 accent-forest-850 focus-ring" /><span>{copy.consent}</span></label></>}
+ {register&&<><label className={`${finalOnly} flex items-start gap-3 text-sm leading-relaxed`}><input type="checkbox" id="auth-consent" name="consent" value="yes" required onChange={()=>unmark("consent")} aria-invalid={!!invalid.consent} aria-describedby={describedBy("consent")} className="mt-1 size-4 shrink-0 accent-forest-850 focus-ring" /><span>{copy.consent}{fieldError("consent")}</span></label></>}
  {error&&<p role="alert" className="text-sm text-error">{error}</p>}
  <button disabled={!enhanced||pending} type="submit" aria-describedby="account-availability" className={`${finalOnly} min-h-13 rounded-button bg-forest-850 px-6 py-3 font-semibold text-on-dark disabled:cursor-not-allowed disabled:opacity-70 focus-ring`}>{pending?(register?"Sending…":"Logging in…"):register?copy.submit:"Log in"}</button>
  {register&&<div className="grid grid-cols-2 gap-3 md:hidden">
-  {step>0&&<button type="button" data-step-back onClick={()=>{setError("");goTo(step-1)}} className={`${secondaryClass} ${lastStep?"col-span-2":""}`}>{stepCopy.back}</button>}
+  {step>0&&<button type="button" data-step-back onClick={()=>{setError("");setInvalid({});goTo(step-1)}} className={`${secondaryClass} ${lastStep?"col-span-2":""}`}>{stepCopy.back}</button>}
   {!lastStep&&<button type="button" data-step-next disabled={!enhanced} onClick={next} className={`${step===0?"col-span-2":"col-start-2"} min-h-13 rounded-button bg-forest-850 px-6 py-3 font-semibold text-on-dark disabled:cursor-not-allowed disabled:opacity-70 focus-ring`}>{stepCopy.next}</button>}
  </div>}
  {demo&&<button type="button" data-demo-login disabled={!enhanced||pending} onClick={openDemo} className={secondaryClass}>Open demo dashboard</button>}

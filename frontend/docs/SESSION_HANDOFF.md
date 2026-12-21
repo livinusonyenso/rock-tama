@@ -1,6 +1,8 @@
 # Session Handoff
 
-**Pending buyers (D-159), 2026-12-21:** pending drivers and distributors are signed in for shopping: their orders are linked to the account and listed under My purchases; driver/distributor work still needs approval. Awaiting approval: red labels and borders for failing fields across every form (briefed 2026-12-21).
+**Form errors (D-160), 2026-12-21:** failing fields show a red label and border in every form (`globals.css`); account forms mark every failing field with its message on Next/submit. Journeys: `scripts/form-errors.config.mjs`. If a CSS edit seems missing from a build, delete `.next/cache/turbopack` (stale cache seen once). Open bug for owner: checkout without a state shows "Invalid input: expected string, received undefined".
+
+**Pending buyers (D-159), 2026-12-21:** pending drivers and distributors are signed in for shopping: their orders are linked to the account and listed under My purchases; driver/distributor work still needs approval. 
 
 **Driver IDs (D-158), 2026-12-21:** plate field says "Vehicle plate number … Not your licence number"; plates accept 2–12 letters/numbers ignoring spaces, hyphens, dashes, slashes, dots (form + API). The form requires the Nigerian licence pattern (AKW06968AA2); the API still accepts 8–15.
 
