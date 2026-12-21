@@ -538,3 +538,12 @@ PostgreSQL, Docker Compose, ECR and deployment require separate owner approval a
 - **Search:** `app/robots.ts` (production: crawl everything except account, admin, driver, checkout, orders, receipts, `/api/`, `/auth/`; other builds: disallow all) and `app/sitemap.ts` (11 public live pages from `content/routes.ts`). `site.url` = https://rocktamanaturalsprings.com is the `metadataBase`; Open Graph and Twitter card tags for link previews; homepage canonical; Organization JSON-LD on the homepage (name, logo, Nanka address, phone, email; no ratings, prices or hours). Site description now names NAFDAC 01-3901L and lab testing (verified claims, D-161).
 - **Owner follow-up (outside the code):** add the site in Google Search Console, verify the domain (DNS TXT record) and submit `https://rocktamanaturalsprings.com/sitemap.xml`. Ranking takes days to weeks and depends on Google.
 
+## D-163 — Commerce API on the live site (fixes the /orders 404)
+
+**APPROVED 2026-12-21 (owner: "fix the 404 and other issue"; chose to run the SSM command themselves).**
+
+- `/orders` (My purchases), order tracking, receipts, the admin console and the live dashboards need the commerce API, which is on only when the API has `COMMERCE_TOKEN_SECRET` and the web has `COMMERCE_API=enabled`. The live compose had neither, so `/orders` was a 404.
+- **Secret handling:** SSM SecureString `/rocktama/staging/commerce-token-secret` (created by the owner), copied once by `deploy.sh` into the secrets folder and mounted as a Compose secret; the API reads `COMMERCE_TOKEN_SECRET_FILE` (setting both forms is refused). It never passes through chat, Git or the image.
+- **Two releases**, because the host runs the current release's `deploy.sh`: (a) the fetch step and file support, a no-op until a compose file uses the secret; (b) compose: API gets the secret and `DEPLOY_MODE: production`, web gets `COMMERCE_API: enabled`.
+- **Not in code:** creating the first admin (runbook "Commerce on the live site"), delivery fees, distributors and drivers per state, bank details and Paystack. Until those exist, checkout explains that customers order by phone or WhatsApp.
+

@@ -350,3 +350,22 @@ curl -fsS https://api.rocktamanaturalsprings.com/health/ready
 ```
 
 If the workflow fails, check its test output and the SSM command result in the deployment step. Rerun the failed job to retry the same release. Use the existing rollback procedure if a deployed release must be rolled back. [Restore, rollback and updates](#7-restore-rollback-and-updates)
+
+## Commerce on the live site (D-163)
+
+1. **Secret (owner, once, from the Mac):** the API signs order links with a random secret kept in SSM. It never passes through chat or Git:
+   ```
+   aws ssm put-parameter --profile rocktama-dev --region eu-north-1 \
+     --name /rocktama/staging/commerce-token-secret --type SecureString --value "$(openssl rand -hex 32)"
+   ```
+   Verify the name only: `aws ssm get-parameters-by-path --profile rocktama-dev --region eu-north-1 --path /rocktama/staging --query 'Parameters[].Name'`.
+2. **Deploy:** `deploy/ec2/deploy.sh` copies it once into `/opt/rocktama/secrets/commerce-token-secret` (0444, root-only folder) for any release whose compose file uses it; the API reads it through `COMMERCE_TOKEN_SECRET_FILE`. The host runs the *current* release's `deploy.sh`, so this step works from the release after the one that added it.
+3. **First admin (owner, Session Manager on the instance):** the password goes in on stdin, never on the command line:
+   ```
+   cd /opt/rocktama && r=releases/$(cat current-release)
+   read -rs ADMIN_PASSWORD && printf '%s' "$ADMIN_PASSWORD" | sudo docker compose --project-name rocktama --env-file $r/release.env \
+     -f $r/compose.staging.yml run --rm -T migrate node src/create-admin.mjs --email <admin email> --name "<name>"; unset ADMIN_PASSWORD
+   ```
+   (Admin passwords need 15 or more characters.) Then sign in at `/account/login`; `/admin` is the console.
+4. **Before customers can order online:** in the admin console set delivery fees, approve distributors and drivers for each state, and add the bank account (optional). Online card payment needs `PAYSTACK_SECRET_KEY` (sk_live_) as a secret; until then checkout points customers to WhatsApp or phone.
+

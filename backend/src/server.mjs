@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { createApp } from "./app.mjs";
 import { pool } from "./db.mjs";
 import { createShutdown } from "./shutdown.mjs";
@@ -9,6 +10,11 @@ const port = Number(process.env.PORT || "4000");
 
 if (!process.env.AUTH_ORIGIN) throw new Error("AUTH_ORIGIN is required");
 const trustProxy = parseTrustProxy(process.env.TRUST_PROXY); // throws on unsafe values: fail closed
+// D-163: on the server the secret comes from a Compose secret file, like DATABASE_URL_FILE.
+if (process.env.COMMERCE_TOKEN_SECRET_FILE) {
+  if (process.env.COMMERCE_TOKEN_SECRET) throw new Error("Set only one of COMMERCE_TOKEN_SECRET and COMMERCE_TOKEN_SECRET_FILE");
+  process.env.COMMERCE_TOKEN_SECRET = readFileSync(process.env.COMMERCE_TOKEN_SECRET_FILE, "utf8").trim();
+}
 const commerce = Boolean(process.env.COMMERCE_TOKEN_SECRET);
 if (!commerce) console.warn("COMMERCE_TOKEN_SECRET is not set: only health and authentication endpoints are served.");
 const app = createApp({ db: pool, authOrigin: process.env.AUTH_ORIGIN, trustProxy, commerce });

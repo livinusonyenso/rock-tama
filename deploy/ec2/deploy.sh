@@ -38,6 +38,21 @@ printf 'REGISTRY=%s\nRELEASE=%s\nSHOP_HOST=%s\nAPI_HOST=%s\nDATA_ROOT=%s\nAPI_IM
   "$REGISTRY" "$target" "$SHOP_HOST" "$API_HOST" "$data_root" "$api_image" > "$release_dir/release.env"
 compose() { docker compose --project-name rocktama --env-file "$release_dir/release.env" -f "$release_dir/compose.staging.yml" "$@"; }
 
+# 1b. D-163: the API's commerce secret (signs order links), only for releases whose compose file uses it.
+# Read once from SSM SecureString /rocktama/staging/commerce-token-secret, then kept with the other secrets.
+commerce_secret=/opt/rocktama/secrets/commerce-token-secret
+if grep -q commerce-token-secret "$release_dir/compose.staging.yml" && [[ ! -s "$commerce_secret" ]]; then
+  value=$(aws ssm get-parameter --name /rocktama/staging/commerce-token-secret --with-decryption \
+    --query Parameter.Value --output text) || { echo 'Create SSM parameter /rocktama/staging/commerce-token-secret first' >&2; exit 1; }
+  (( ${#value} >= 32 )) || { echo 'commerce-token-secret must be at least 32 characters' >&2; exit 1; }
+  staged=$(umask 077; mktemp /opt/rocktama/secrets/.commerce.XXXXXX)
+  printf '%s\n' "$value" > "$staged"
+  unset value
+  chmod 0444 "$staged"
+  mv -f "$staged" "$commerce_secret"
+  echo "Commerce secret written to $commerce_secret"
+fi
+
 # 2. Pull every image first, so a missing image fails before anything stops.
 compose pull --quiet
 
