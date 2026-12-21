@@ -165,6 +165,8 @@ export type SiteConfig = {
   heroDisplayName: string;
   productLine: string;
   title: string;
+  /** Public https origin of the live site, without a trailing slash. */
+  url: `https://${string}`;
   description: string;
   location: {
     locality: string;

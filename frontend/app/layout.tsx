@@ -25,8 +25,18 @@ const sourceSans = Source_Sans_3({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(site.url),
   title: { default: site.title, template: `%s | ${site.name}` },
   description: site.description,
+  applicationName: site.title,
+  // D-162: link previews (WhatsApp, Facebook, X) and search results.
+  openGraph: {
+    type: "website",
+    siteName: site.title,
+    locale: "en_NG",
+    images: [{ url: "/images/hero/waterfall-bg.webp", width: 1672, height: 941, alt: `${site.title}, Nanka, Anambra State` }],
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

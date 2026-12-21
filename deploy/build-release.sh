@@ -33,7 +33,8 @@ build() { # name context dockerfile [build args...]
 for image do
   case "$image" in
     api) build api backend backend/Dockerfile --target production ;;
-    web) build web frontend frontend/Dockerfile ;;
+    # D-162: the live site is indexable; WEB_DEPLOY_MODE=staging builds a noindex image instead.
+    web) build web frontend frontend/Dockerfile --build-arg "DEPLOY_MODE=${WEB_DEPLOY_MODE:-production}" ;;
     db-bootstrap) build db-bootstrap backend/db backend/db/Dockerfile ;;
     edge) build edge deploy deploy/Caddy.staging.Dockerfile ;;
   esac

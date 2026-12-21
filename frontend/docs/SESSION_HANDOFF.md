@@ -1,5 +1,7 @@
 # Session Handoff
 
+**Public site (D-162), 2026-12-21:** web image built with `DEPLOY_MODE=production` (indexable; `WEB_DEPLOY_MODE=staging` for a noindex image); `robots.txt`, `sitemap.xml`, OG tags, Organization JSON-LD. No Paystack key yet, so online payment is off and checkout points to WhatsApp/phone. Owner to submit the sitemap in Google Search Console. Known stale check: `hero CTAs and five-slide carousel` expects `/shop,/wholesale`.
+
 **Launch content (D-161), 2026-12-21:** the owner is launching the live site. Only lab-backed claims remain (all claims verified, no launch placeholders). Sample testimonials, "#" social icons and demo bank transfer are hidden until real data exists (set `testimonials.sample: false`, add https socials, put real bank details in `content/payment.ts` with `placeholder: false`). Next in this launch: Task 2 (payments strict on any host with `DEPLOY_MODE=production`, robots/sitemap/metadata, remove noindex) and Task 3 (commerce on in production, fixes `/orders` 404).
 
 **Form errors (D-160), 2026-12-21:** failing fields show a red label and border in every form (`globals.css`); account forms mark every failing field with its message on Next/submit. Journeys: `scripts/form-errors.config.mjs`. If a CSS edit seems missing from a build, delete `.next/cache/turbopack` (stale cache seen once). Open bug for owner: checkout without a state shows "Invalid input: expected string, received undefined".

@@ -45,7 +45,9 @@ services:
       API_URL: http://api:4000
       # Caddy rewrites X-Forwarded-For at the edge, so its right-most entry is the real client.
       AUTH_CLIENT_IP_SOURCE: x-forwarded-for
-      DEPLOY_MODE: staging
+      # D-162: live site. No test gateway and no demo sign-ins; without a Paystack key, checkout says to order
+      # by phone or WhatsApp. Must match the image's build mode (deploy/build-release.sh).
+      DEPLOY_MODE: production
       PAYSTACK_SECRET_KEY: ''
     networks:
       edge:

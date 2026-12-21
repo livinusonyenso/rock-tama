@@ -10,7 +10,9 @@ export const site: SiteConfig = {
   heroDisplayName: "ROCK TAMA",
   productLine,
   title: `${name} ${productLine}`,
-  description: `${name} natural spring water from Nanka, Anambra State, Nigeria.`,
+  /** Public address of the live site (D-162): canonical base for metadata, sitemap and structured data. */
+  url: "https://rocktamanaturalsprings.com",
+  description: `${name} natural spring water from Nanka, Anambra State, Nigeria. NAFDAC registered (01-3901L) and lab tested. Order 750 ml and 1.5 L bottles and cartons, or ask about wholesale supply.`,
   location: {
     locality: "Nanka",
     region: "Anambra State",

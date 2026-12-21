@@ -4,8 +4,9 @@ import "server-only";
  * Payment provider configuration (D-122). Read at request time, never at module load.
  * - Paystack when PAYSTACK_SECRET_KEY is set (sk_test_… = Paystack test mode, sk_live_… = real payments).
  * - Otherwise a built-in **test gateway** ("dummy flow"): no money moves; clearly labelled everywhere.
- * - A strict public launch (VERCEL_ENV=production + DEPLOY_MODE=production) never uses the test gateway:
- *   without a key, online payment is unavailable and the build guard blocks the launch (next.config.ts).
+ * - DEPLOY_MODE=production on any host (Vercel, Docker on EC2) never uses the test gateway: without a key,
+ *   online payment is unavailable (checkout then points to phone/WhatsApp, D-162). On Vercel the build guard
+ *   also blocks a strict launch without a live key (next.config.ts).
  */
 export type PaymentConfig =
   | { kind: "paystack"; secretKey: string; baseUrl: string; live: boolean }
@@ -15,8 +16,7 @@ export type PaymentConfig =
 /** What the checkout UI needs to know (no secrets). */
 export type PaymentMode = "paystack-live" | "paystack-test" | "test" | "unavailable";
 
-export const isStrictLaunch = (env: NodeJS.ProcessEnv = process.env) =>
-  env.VERCEL_ENV === "production" && env.DEPLOY_MODE === "production";
+export const isStrictLaunch = (env: NodeJS.ProcessEnv = process.env) => env.DEPLOY_MODE === "production";
 
 export function getPaymentConfig(env: NodeJS.ProcessEnv = process.env): PaymentConfig {
   const key = env.PAYSTACK_SECRET_KEY?.trim();
