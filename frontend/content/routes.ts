@@ -14,6 +14,7 @@ export const routes: Record<RouteKey, RouteDefinition> = {
   customLabels: { status: "live", path: "/custom-labels" },
   wholesale: { status: "live", path: "/wholesale" }, // F1: working enquiry flow
   franchise: { status: "live", path: "/franchise" },
+  insurance: { status: "live", path: "/insurance" }, // D-164: insure your goods + insurer advertising enquiries
   ourStory: { status: "live", path: "/our-story" }, // D-140: own page (was the /#origin homepage anchor)
   quality: { status: "live", path: "/quality" }, // D-140: own page (was the /#quality homepage anchor)
   contact: { status: "live", path: "/contact" }, // D-111: WhatsApp + email (placeholders until supplied)

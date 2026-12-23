@@ -4,16 +4,11 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { enquirySchema, HONEYPOT_FIELD, type EnquiryField, type EnquiryFormState } from "@/lib/enquiry";
 import { deliverEnquiry } from "@/lib/server/enquiries/deliver";
+import { newReference } from "@/lib/server/enquiries/reference";
 import { enquiryRateLimit, getDeliveryConfig } from "@/lib/server/env";
 import { isRateLimited } from "@/lib/server/rate-limit";
 
 const FAILED = "Your enquiry could not be sent right now. Please try again in a few minutes.";
-
-/** Short, human-readable reference shown to the customer and included in the email. */
-function newReference(now = new Date()): string {
-  const date = now.toISOString().slice(0, 10).replaceAll("-", "");
-  return `RT-${date}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
-}
 
 /**
  * Wholesale / product enquiry Server Action (F1). Validates on the server, applies spam

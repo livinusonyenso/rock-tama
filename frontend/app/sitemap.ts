@@ -15,6 +15,7 @@ const publicPages: readonly { key: RouteKey; priority: number }[] = [
   { key: "ourStory", priority: 0.6 },
   { key: "customLabels", priority: 0.6 },
   { key: "franchise", priority: 0.5 },
+  { key: "insurance", priority: 0.5 },
   { key: "contact", priority: 0.6 },
 ];
 

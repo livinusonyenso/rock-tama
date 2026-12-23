@@ -14,6 +14,7 @@ export type RouteKey =
   | "customLabels"
   | "wholesale"
   | "franchise"
+  | "insurance"
   | "ourStory"
   | "quality"
   | "contact"

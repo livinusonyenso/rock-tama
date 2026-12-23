@@ -547,3 +547,11 @@ PostgreSQL, Docker Compose, ECR and deployment require separate owner approval a
 - **Two releases**, because the host runs the current release's `deploy.sh`: (a) the fetch step and file support, a no-op until a compose file uses the secret; (b) compose: API gets the secret and `DEPLOY_MODE: production`, web gets `COMMERCE_API: enabled`.
 - **Not in code:** creating the first admin (runbook "Commerce on the live site"), delivery fees, distributors and drivers per state, bank details and Paystack. Until those exist, checkout explains that customers order by phone or WhatsApp.
 
+
+## D-164 — "Insure your goods" page (/insurance) and Insurance nav link
+
+**APPROVED 2026-12-23 (owner: "we need to add insurance on the nav … just like people that want to insure their product"; approved the plan with "approve but on partner section say coming soon"; form open to anyone and enquiries to the wholesale address by default, as proposed).**
+
+- `/insurance`: header, three kinds of goods (shop stock, warehouse, transit), three steps, a **goods-insurance request** form, an **Insurance partners: Coming soon** block (no names, logos or links until real partners are supplied), an **advertising enquiry** form for insurance companies, and a disclaimer that ROCK-TAMA is not an insurance company and sells, arranges or advises on no insurance. No prices, policy terms or audience numbers.
+- Forms: `lib/insurance-enquiry.ts` (discriminated union `type: cover | advertise`), Server Action `app/insurance/actions.ts` with the wholesale protections (honeypot, per-client rate limit under its own `insurance:` key) and the same delivery adapter and address. Email subjects "Goods insurance request …" / "Insurance advertising enquiry …". Customer consent covers sharing the request with an insurance company. `newReference` moved to `lib/server/enquiries/reference.ts` (second real use; wholesale unchanged).
+- Nav: top-level "Insurance" after Franchise for now. **Next (owner, 2026-12-23):** a "Partner With Us" dropdown holding Insurance, Export (new page) and Franchise; Wholesale stays top-level. Separate task with its own briefing.

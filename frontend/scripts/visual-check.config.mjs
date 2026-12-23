@@ -5,6 +5,7 @@ import {distributorAuthJourneys} from "./distributor-auth.config.mjs";
 import {checkoutJourneys} from "./checkout-check.config.mjs";
 import {commerceJourneys} from "./commerce-check.config.mjs";
 import {formErrorJourneys} from "./form-errors.config.mjs";
+import {insuranceJourneys} from "./insurance-check.config.mjs";
 // Configuration for scripts/visual-check.mjs (D-040).
 // Add a `sections` entry whenever a homepage section is implemented.
 
@@ -81,6 +82,7 @@ const config = {
     { name: "contact", path: "/contact" },
     { name: "ourStory", path: "/our-story" },
     { name: "quality", path: "/quality" },
+    { name: "insurance", path: "/insurance" },
     { name: "accountLogin", path: "/account/login" },
     { name: "accountRegister", path: "/account/register" },
     { name: "checkout", path: "/checkout" },
@@ -329,6 +331,7 @@ const config = {
     ...distributorAuthJourneys(),
     ...commerceJourneys(),
     ...formErrorJourneys(),
+    ...insuranceJourneys(), // D-164
     // ---- /shop (F2) ----
     { name: "shop-page", page: "shop", selector: "main", viewports: ["mobile", "tablet", "desktop"] },
     { name: "product-page", page: "product", selector: "main", viewports: ["mobile", "tablet", "desktop"] },

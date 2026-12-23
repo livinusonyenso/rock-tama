@@ -1,5 +1,7 @@
 # Session Handoff
 
+**Insurance (D-164), 2026-12-23:** `/insurance` "Insure your goods" is live in the nav (after Franchise): goods-insurance request form, partners "Coming soon", insurer advertising form, disclaimer. Enquiries use the wholesale delivery (`.data/enquiries.jsonl` locally, records carry `type`). Journeys: `scripts/insurance-check.config.mjs`. Next (approved direction, needs a briefing): "Partner With Us" dropdown with Insurance, Export (new page), Franchise. Not deployed.
+
 **Commerce live (D-163), 2026-12-21:** step a shipped (API reads `COMMERCE_TOKEN_SECRET_FILE`; `deploy.sh` fetches the SSM secret). Step b (compose: API secret + `DEPLOY_MODE: production`, web `COMMERCE_API: enabled`) waits for the owner to create SSM `/rocktama/staging/commerce-token-secret`. Then create the first admin (runbook "Commerce on the live site").
 
 **Public site (D-162), 2026-12-21:** web image built with `DEPLOY_MODE=production` (indexable; `WEB_DEPLOY_MODE=staging` for a noindex image); `robots.txt`, `sitemap.xml`, OG tags, Organization JSON-LD. No Paystack key yet, so online payment is off and checkout points to WhatsApp/phone. Owner to submit the sitemap in Google Search Console. Known stale check: `hero CTAs and five-slide carousel` expects `/shop,/wholesale`.
