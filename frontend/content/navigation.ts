@@ -8,7 +8,7 @@ export const mainNav: readonly NavItem[] = [
     route: "shop",
     children: [
       { label: "All Products", route: "shop" },
-      { label: "750 ml Glass Bottle", route: "product750ml" },
+      { label: "750 ml Bottle", route: "product750ml" },
       { label: "1.5 L Bottle", route: "product15l" },
       { label: "Carton Packs", route: "productCartons" },
     ],

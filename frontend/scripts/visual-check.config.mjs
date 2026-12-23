@@ -489,7 +489,7 @@ function functionalJourneys() {
         },
         { name: "hero CTAs: Explore Products → #products, Request Quote → #enquiry", js: "[...document.querySelectorAll('section[aria-labelledby=wholesale-heading] a')].map(a => a.getAttribute('href')).join() === '#products,#enquiry'" },
         { name: "3 catalogue products, each with a Select product link to its pre-built page", js: "(() => { const links = [...document.querySelectorAll('#products a[data-select-product]')]; return links.length === 3 && links.every(a => a.getAttribute('href') === `/wholesale/${a.dataset.selectProduct}#enquiry`); })()" },
-        { name: "product names come from the catalogue", js: "[...document.querySelectorAll('#products h3')].map(h => h.textContent).join('|') === '750 ml Glass Bottle|1.5 L Bottle|Carton Packs'" },
+        { name: "product names come from the catalogue", js: "[...document.querySelectorAll('#products h3')].map(h => h.textContent).join('|') === '750 ml Bottle|1.5 L Bottle|Carton Packs'" },
         { name: "no invented prices or delivery promises on the page", js: "!/₦|NGN|\\$\\d|per (bottle|carton)|minimum order|in stock|within \\d+ (hours|days)/i.test(document.querySelector('main').innerText)" },
         { name: "3 process steps", js: "document.querySelectorAll('section[aria-labelledby=process-heading] ol > li').length === 3" },
       ],
@@ -602,7 +602,7 @@ function functionalJourneys() {
       name: "shop-listing",
       page: "shop",
       expect: [
-        { name: "lists exactly the 3 confirmed standard products", js: "[...document.querySelectorAll('[data-shop-products] article h3')].slice(0,3).map(h => h.textContent).join('|') === '750 ml Glass Bottle|1.5 L Bottle|Carton Packs'" },
+        { name: "lists exactly the 3 confirmed standard products", js: "[...document.querySelectorAll('[data-shop-products] article h3')].slice(0,3).map(h => h.textContent).join('|') === '750 ml Bottle|1.5 L Bottle|Carton Packs'" },
         { name: "unconfirmed products (sachet, customised) are not shown", js: "!/Sachet|Customised/i.test(document.querySelector('main').innerText)" },
         { name: "price shown and paid online (D-123)", js: "document.querySelector('[data-shop-price]').textContent.includes('650.00') && document.querySelector('main').innerText.includes('Paid securely online at checkout')" },
         { name: "View product links go to the product pages", js: "[...document.querySelectorAll('[data-shop-products] article a')].map(a => a.getAttribute('href')).join() === '/shop/750ml-glass-bottle,/shop/1-5l-bottle,/shop/carton-packs,/wholesale'" },
@@ -615,8 +615,8 @@ function functionalJourneys() {
       name: "product-page-content",
       page: "product",
       expect: [
-        { name: "/shop/750ml-glass-bottle = the All Products storefront with the 750 ml bottle preselected", js: "(()=>{const m=[...document.querySelectorAll('main')].find(e=>e.checkVisibility());return !!m && m.querySelector('nav[aria-label=Breadcrumb] [aria-current=page]')?.textContent==='750 ml Glass Bottle' && m.querySelector('[data-pack=\"750-single\"] [data-pack-view]')?.getAttribute('aria-pressed')==='true' && !!m.querySelector('#shop-heading');})() && document.querySelectorAll('[data-shop-products] article').length===4 && !!document.querySelector('[data-buy-now]')" },
-        { name: "product keeps its own page title", js: "document.title.startsWith('750 ml Glass Bottle')" },
+        { name: "/shop/750ml-glass-bottle = the All Products storefront with the 750 ml bottle preselected", js: "(()=>{const m=[...document.querySelectorAll('main')].find(e=>e.checkVisibility());return !!m && m.querySelector('nav[aria-label=Breadcrumb] [aria-current=page]')?.textContent==='750 ml Bottle' && m.querySelector('[data-pack=\"750-single\"] [data-pack-view]')?.getAttribute('aria-pressed')==='true' && !!m.querySelector('#shop-heading');})() && document.querySelectorAll('[data-shop-products] article').length===4 && !!document.querySelector('[data-buy-now]')" },
+        { name: "product keeps its own page title", js: "document.title.startsWith('750 ml Bottle')" },
         { name: "breadcrumb links back to /shop", js: "[...document.querySelectorAll('nav[aria-label=Breadcrumb] a')].some(a=>a.getAttribute('href') === '/shop')" },
       ],
     },
@@ -750,7 +750,7 @@ function functionalJourneys() {
       page: "home",
       viewports: ["desktop", "mobile"],
       expect: [
-        { name: "4 cards in reference order", js: "[...document.querySelectorAll('#products li article h3')].map(h => h.textContent).join('|') === '750 ml Glass Bottle|1.5 L Bottle|Carton Packs|Distributor Supply'" },
+        { name: "4 cards in reference order", js: "[...document.querySelectorAll('#products li article h3')].map(h => h.textContent).join('|') === '750 ml Bottle|1.5 L Bottle|Carton Packs|Distributor Supply'" },
         { name: "CTAs: 3 product pages + /wholesale (route registry)", js: "[...document.querySelectorAll('#products article a')].map(a => a.getAttribute('href') + ' ' + a.textContent.trim()).join('|') === '/shop/750ml-glass-bottle Shop 750 ml|/shop/1-5l-bottle Shop 1.5 L|/shop/carton-packs Shop Cartons|/wholesale Request Supply'" },
         { name: "no prices and no unconfirmed products", js: "!/₦|NGN|Price on request|Sachet|Customised/i.test(document.getElementById('products').innerText)" },
         { name: "Distributor Supply title in italics (reference)", js: "getComputedStyle([...document.querySelectorAll('#products h3')].at(-1)).fontStyle === 'italic'" },
@@ -909,7 +909,7 @@ function functionalJourneys() {
     {
       ...base,name:"footer-product",page:"home",
       actions:[{click:'footer a[href="/shop/750ml-glass-bottle"]'},{waitFor:"location.pathname==='/shop/750ml-glass-bottle'"}],
-      expect:[{name:"footer product link opens the storefront with the 750 ml bottle preselected",js:"(()=>{const m=[...document.querySelectorAll('main')].find(e=>e.checkVisibility());return !!m && m.querySelector('nav[aria-label=Breadcrumb] [aria-current=page]')?.textContent==='750 ml Glass Bottle' && m.querySelector('[data-pack=\"750-single\"] [data-pack-view]')?.getAttribute('aria-pressed')==='true' && !!m.querySelector('#shop-heading');})()"}],
+      expect:[{name:"footer product link opens the storefront with the 750 ml bottle preselected",js:"(()=>{const m=[...document.querySelectorAll('main')].find(e=>e.checkVisibility());return !!m && m.querySelector('nav[aria-label=Breadcrumb] [aria-current=page]')?.textContent==='750 ml Bottle' && m.querySelector('[data-pack=\"750-single\"] [data-pack-view]')?.getAttribute('aria-pressed')==='true' && !!m.querySelector('#shop-heading');})()"}],
     },
     // D-140: every header and drawer link opens a page; none scrolls the homepage to an anchor.
     {

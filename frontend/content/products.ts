@@ -18,7 +18,7 @@ export const products: readonly Product[] = [
     kind: "standard",
     status: "available",
     route: "product750ml",
-    name: "750 ml Glass Bottle",
+    name: "750 ml Bottle",
     shortName: "750 ml",
     packaging: "Single bottle",
     summary: "A refined choice for premium drinking, hotels and personal use.",

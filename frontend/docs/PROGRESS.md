@@ -462,3 +462,7 @@ Hero slides, homepage range alternates and shop gallery now use the owner's blue
 ## 2026-12-23: All bottle and carton pictures from public/images/herob (D-167)
 
 Every bottle, carton, pallet and waterfall image now resolves to `public/images/herob` (web copies in `herob/site/` from `scripts/prepare-herob-images.mjs`; composites for the pack of 12, 12 × 1.5 L and pallet/wholesale scene; carton copy without unproven statements). Tests updated to the new images (range galleries 2/2/3/2, nine images; shop pack/carton; wholesale and hero backgrounds). Verified: tsc, lint, build; 733 passed / 8 failed, the 8 being the known stale hero-CTA check (7) and an image count fixed and rerun 31/31; screenshots of range cards, shop packs, carton, wholesale hero reviewed. Not deployed.
+
+## 2026-12-23: "750 ml Bottle" (D-168)
+
+Renamed from "750 ml Glass Bottle" (the product is a PET bottle per NAFDAC); URL unchanged. Tests updated. Verified: tsc, lint, build; product/shop/menu journeys 249 passed / 3 failed (`mobile-shop-list` counts every drawer group's links, stale since D-165; fails identically before this change). Certificate privacy recommendations recorded in D-168, pending owner decision.
