@@ -3,7 +3,7 @@ import type { MediaAsset } from "@/types/content";
 
 /** Owner-supplied artwork. One image reference shared by home, catalogue and enquiry pages. */
 export const storefrontMedia = {
-  bottle750: { label: "750 ml Bottle Image", alt: `${site.name} 750 ml bottle with a blue label and blue cap`, src: "/images/herob/site/bottle-750ml.webp", aspect: "3/10", shape: "bottle" },
+  bottle750: { label: "750 ml Bottle Image", alt: `${site.name} 750 ml bottle with a blue label and blue cap`, src: "/images/herob/rock-tama-bottle-small.webp", aspect: "3/10", shape: "bottle" },
   bottle15: { label: "1.5 L Bottle Image", alt: `${site.name} 1.5 litre bottle with a blue label and blue cap`, src: "/images/herob/site/bottle-1-5l.webp", aspect: "3/8", shape: "bottle" },
   cartons: { label: "Carton Pack Image", alt: `${site.name} white carton printed "24 × 75cl bottles"`, src: "/images/herob/site/carton-24x750.webp", aspect: "7/4", shape: "rect" },
   distributor: { label: "Distributor Supply Image", alt: `Concept: ${site.name} cartons stacked on a distributor pallet`, src: "/images/herob/site/pallet-24x750.webp", aspect: "2/1", shape: "rect" },

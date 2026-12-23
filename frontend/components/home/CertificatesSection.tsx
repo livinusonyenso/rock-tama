@@ -23,7 +23,7 @@ export async function CertificatesSection() {
         <Reveal>
           <SectionHeading id="certificates-heading" eyebrow={homeCertificates.eyebrow} title={homeCertificates.heading} description={homeCertificates.description} eyebrowLines />
         </Reveal>
-        <ul className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4 lg:gap-8">
+        <ul className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
           {documents.map((document, index) => (
             <li key={document.id} className="min-w-0">
               <Reveal delay={index * 80} className="h-full">

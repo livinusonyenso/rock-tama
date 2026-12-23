@@ -43,6 +43,16 @@ const documents = [
     source: 'certificate/PILLAR POLE LIMITED-certificate.pdf',
     redact: { 1: { signature: px(822, 1432, 222, 100) } },
   },
+  {
+    // D-169: Kazlat Public Analysts (ISO/IEC 17025) treated water, Cert. No. 4050: pages 3-4 of the owner's
+    // "PILLAR POLE WATER REPORTS.pdf" (raw water pages 1-2 stay private, owner choice).
+    slug: 'lab-analysis-treated-water-kazlat-4050-2026-11',
+    source: 'certificate/ROCK TAMA TREATED WATER KAZLAT 2026-11.pdf',
+    redact: {
+      1: { signature: px(285, 1418, 190, 110), qr: px(1118, 1572, 123, 150) },
+      2: { signature: px(278, 902, 170, 125), qr: px(1088, 1572, 145, 145) },
+    },
+  },
 ];
 
 const images = [

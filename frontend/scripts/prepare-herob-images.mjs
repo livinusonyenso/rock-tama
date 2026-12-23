@@ -71,7 +71,8 @@ async function group(file, rows, perRow, bottleHeight) {
   }
   return sharp({ create: { width: W, height: H, channels: 4, background: "#00000000" } }).composite(layers).png().toBuffer();
 }
-await save("pack-12x750.webp", await group("bottle-750ml-rock-tama.webp", 2, 6, 900));
+// D-169: the owner's sample bottle (rock-tama-bottle.webp) is the 750 ml reference from now on.
+await save("pack-12x750.webp", await group("rock-tama-bottle.webp", 2, 6, 900));
 await save("pack-12x1-5l.webp", await group("bottle-1-5l.webp", 3, 4, 900));
 
 // 4. Pallet of 24 × 75 cl cartons (front elevation), then the wholesale hero scene.

@@ -470,3 +470,7 @@ Renamed from "750 ml Glass Bottle" (the product is a PET bottle per NAFDAC); URL
 ## 2026-12-23: Live deploy of D-163…D-168; /orders 404 fix
 
 Pushed `main` to `refactor/frontend-backend-structure` (owner request); "Deploy ROCK-TAMA staging" run 51344748924 succeeded (check + deploy, HTTPS verified). Live checks: /, /insurance, /export, /partner-with-us, /shop/750ml-glass-bottle ("750 ml Bottle"), herob images, NEPC PDF all 200; API /health/ready ok. `/orders` was still 404: `OrderList` read `COMMERCE_API` before any request-time API, so the build (variable unset) prerendered `notFound()`. Fixed with `await connection()` (same pattern as the other commerce pages). Reproduced and verified locally with a `COMMERCE_API=off` build started with `enabled` (404 → 200 "Your orders"; with commerce off still "could not be found", noindex). Commerce order journeys not run (local API not running). Fix not yet pushed.
+
+## 2026-12-23: Treated water report and new 750 ml sample bottle (D-169)
+
+Verified: tsc, lint, build; certificates, hero, carousel, range, shop, product and checkout journeys 430 passed / 15 failed, then certificate tests updated to five cards (149/150; the one checkout "fonts loaded" miss passed 52/52 on rerun); remaining failures are the known stale hero-CTA check (7). Published Kazlat PDF re-rendered and inspected (signatures, QR hidden). Screenshots of hero, certificates and range reviewed. Not pushed.

@@ -33,6 +33,7 @@ export const claims = {
   // D-165: shown on /export. Pillar Pole Limited is the company behind ROCK TAMA (also on the SON award, D-155).
   nepcExporterRegistration: { text: "Pillar Pole Limited: registered exporter with the Nigerian Export Promotion Council (NEPC), RE No. 0046446", status: "verified", evidence: "NEPC Exporters' Registration Certificate RE No. 0046446, Pillar Pole Limited, given 3 Dec 2026, valid till 2 Dec 2028 (frontend/certificate/PILLAR POLE LIMITED-certificate.pdf, sha256 57d04cb3…); owner supplied it and asked for it to be published on 2026-12-23 (D-165)" },
   labAnalysisRawWater: { text: "ROCK-TAMA Raw Water: satisfactory against NIS 977:2017", status: "verified", evidence: "Okeson & Chemical Associates Ltd (IPAN lab reg. 0029) Certificate of Analysts 0010096308/10051757/0015 VOL 26.W, 10 Nov 2026; 48 parameters PASS" },
+  labAnalysisTreatedWaterKazlat: { text: "ROCK-TAMA Treated Water: complied with NIS 554:2015, certified of good quality and wholesome for human consumption", status: "verified", evidence: "Kazlat Public Analysts Laboratory (ISO/IEC 17025, IPAN reg. lab 0015) Certificate of Analysis No. 4050, Lab No. 40501126, tested 9-13 Nov 2026, issued 13 Nov 2026; owner-supplied PILLAR POLE WATER REPORTS.pdf pages 3-4 (sha256 1fb1a1a752ec…), published on owner request 2026-12-23 (raw water pages 1-2 kept private)" },
 } as const satisfies Record<string, Claim>;
 
 export type ClaimId = keyof typeof claims;

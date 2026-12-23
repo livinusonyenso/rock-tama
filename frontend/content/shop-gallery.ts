@@ -7,7 +7,7 @@ const bottle=(src:string,size:string):GalleryImage[]=>[
 ];
 export const shopGallery={
  "750-pack12":[{src:"/images/herob/site/pack-12x750.webp",alt:"Concept: twelve ROCK-TAMA 750 ml blue-cap bottles grouped as a pack",label:"Pack of 12",concept:true}],
- "750ml-glass-bottle":[bottle("/images/herob/site/bottle-750ml.webp","750 ml")[0],{src:"/images/herob/site/bottle-750ml-alt.webp",alt:"ROCK-TAMA 750 ml blue-cap bottle, second view",label:"Second view",concept:true},...bottle("/images/herob/site/bottle-750ml.webp","750 ml").slice(1)],
+ "750ml-glass-bottle":[bottle("/images/herob/rock-tama-bottle.webp","750 ml")[0],{src:"/images/herob/site/bottle-750ml-alt.webp",alt:"ROCK-TAMA 750 ml blue-cap bottle, second view",label:"Second view",concept:true},...bottle("/images/herob/rock-tama-bottle.webp","750 ml").slice(1)],
  "1-5l-bottle":bottle("/images/herob/site/bottle-1-5l.webp","1.5 L"),
  // D-118: owner-supplied tray artwork, 24 × 750 ml.
  // D-167: owner-supplied white carton printed 24 × 75cl (unproven statements removed by scripts/prepare-herob-images.mjs).

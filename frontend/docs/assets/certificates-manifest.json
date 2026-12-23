@@ -105,6 +105,35 @@
       }
     },
     {
+      "slug": "lab-analysis-treated-water-kazlat-4050-2026-11",
+      "thumbnail": {
+        "path": "public/images/certificates/lab-analysis-treated-water-kazlat-4050-2026-11.webp",
+        "width": 720,
+        "height": 1017,
+        "bytes": 122714
+      },
+      "source": "certificate/ROCK TAMA TREATED WATER KAZLAT 2026-11.pdf",
+      "sourceSha256": "c7dd52bf371cc3d0720b03c9ee829648b1013bf3d3fc44392df21e33ffee5135",
+      "sourceBytes": 1068495,
+      "pdf": {
+        "path": "public/certificates/lab-analysis-treated-water-kazlat-4050-2026-11.pdf",
+        "pages": 2,
+        "bytes": 778846,
+        "dpi": 200,
+        "textLayer": false
+      },
+      "redacted": {
+        "1": [
+          "signature",
+          "qr"
+        ],
+        "2": [
+          "signature",
+          "qr"
+        ]
+      }
+    },
+    {
       "slug": "son-mancap-award-2026",
       "thumbnail": {
         "path": "public/images/certificates/son-mancap-award-2026.webp",

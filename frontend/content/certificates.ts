@@ -28,7 +28,7 @@ export type CertificateDocument = {
 export const homeCertificates = {
   eyebrow: "Certificates",
   heading: "Registered & Independently Tested",
-  description: "Our NAFDAC registration, the SON MANCAP quality award and the latest independent laboratory analyses. Personal and tax details are hidden on the published copies.",
+  description: "Our NAFDAC registration, the SON MANCAP quality award and the latest independent laboratory analyses, including an ISO/IEC 17025 accredited lab. Personal and tax details are hidden on the published copies.",
   linkLabel: "View certificate",
   documents: [
     {
@@ -77,6 +77,18 @@ export const homeCertificates = {
       issuedOn: "2026-11-10",
       file: "/certificates/lab-analysis-raw-water-2026-11.pdf",
       thumbnail: { src: "/images/certificates/lab-analysis-raw-water-2026-11.webp", width: 720, height: 1018, alt: "First page of the Okeson laboratory Certificate of Analysis for ROCK-TAMA Raw Water" },
+    },
+    {
+      // D-169: treated (bottling) water from an ISO/IEC 17025 accredited lab.
+      id: "lab-analysis-treated-water-kazlat",
+      title: "Certificate of Analysis: Treated Water",
+      issuer: "Kazlat Public Analysts Laboratory, ISO/IEC 17025 accredited",
+      claim: "labAnalysisTreatedWaterKazlat",
+      reference: { label: "Cert. No.", value: "4050" },
+      subject: "Treated water sample: complied with NIS 554:2015, good quality and wholesome for human consumption",
+      issuedOn: "2026-11-13",
+      file: "/certificates/lab-analysis-treated-water-kazlat-4050-2026-11.pdf",
+      thumbnail: { src: "/images/certificates/lab-analysis-treated-water-kazlat-4050-2026-11.webp", width: 720, height: 1017, alt: "First page of the Kazlat Certificate of Analysis No. 4050 for ROCK-TAMA treated water" },
     },
   ] satisfies CertificateDocument[],
 };

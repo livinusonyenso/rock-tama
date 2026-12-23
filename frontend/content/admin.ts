@@ -44,7 +44,7 @@ export const adminChannels = {
 
 /** Product pictures for the dashboard's top-selling list, by API product id (existing catalogue images). */
 export const adminProductImages: Partial<Record<string, string>> = {
-  "750-single": "/images/herob/site/bottle-750ml.webp",
+  "750-single": "/images/herob/rock-tama-bottle-small.webp",
   "750-pack12": "/images/herob/site/pack-12x750.webp",
   "1500-single": "/images/herob/site/bottle-1-5l.webp",
   "1500-carton": "/images/herob/site/pack-12x1-5l.webp",
