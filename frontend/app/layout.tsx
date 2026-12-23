@@ -34,7 +34,7 @@ export const metadata: Metadata = {
     type: "website",
     siteName: site.title,
     locale: "en_NG",
-    images: [{ url: "/images/hero/waterfall-bg.webp", width: 1672, height: 941, alt: `${site.title}, Nanka, Anambra State` }],
+    images: [{ url: "/images/hero/waterfall-bg.webp", width: 3344, height: 1882, alt: `${site.title}, Nanka, Anambra State` }],
   },
   twitter: { card: "summary_large_image" },
 };

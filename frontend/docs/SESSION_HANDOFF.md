@@ -1,5 +1,7 @@
 # Session Handoff
 
+**Blue-cap bottles (D-166), 2026-12-23:** hero, range alternates and shop gallery use the owner's blue-cap artwork (sources in `docs/assets/source/hero-carousel/blue-*`, rerun `node scripts/prepare-hero-carousel-images.mjs`). Owner to confirm the 1.5 L image (same shape as 750 ml) and maybe supply cleaner occasion composites. `public/images/herob/` and `currentProduct/` are uncommitted working folders. After replacing an image under the same name, clear `.next/cache/images` and the test Chrome cache before screenshots.
+
 **Partners (D-164/D-165), 2026-12-23:** nav "Partner With Us" ▾ (Insurance, Export, Franchise; `/partner-with-us` before JS). `/insurance`: goods-insurance request, partners "Coming soon", insurer advertising form. `/export`: all packs, no minimum, NEPC certificate RE 0046446 (redacted copy via `scripts/prepare-certificates.mjs`, valid to 2 Dec 2028), export enquiry with destination and optional collection point. All enquiries use the wholesale delivery (records carry `type`). Journeys: `scripts/insurance-check.config.mjs`, `scripts/partners-check.config.mjs` (the harness Enter key does not press buttons: open dropdowns by click). Not deployed.
 
 **Commerce live (D-163), 2026-12-21:** step a shipped (API reads `COMMERCE_TOKEN_SECRET_FILE`; `deploy.sh` fetches the SSM secret). Step b (compose: API secret + `DEPLOY_MODE: production`, web `COMMERCE_API: enabled`) waits for the owner to create SSM `/rocktama/staging/commerce-token-secret`. Then create the first admin (runbook "Commerce on the live site").

@@ -14,12 +14,12 @@ export const storefrontMedia = {
 /** Decorative supplied spring artwork (waterfall, leaves, misty water) behind Quality & Safety + the supply banner (D-108). */
 export const qualityBackground = { src: "/images/quality/spring-band.webp", width: 1672, height: 941 } as const;
 
-export const heroBackground = { src: "/images/hero/waterfall-bg.webp", width: 1672, height: 941 } as const;
+export const heroBackground = { src: "/images/hero/waterfall-bg.webp", width: 3344, height: 1882 } as const;
 
 /** Home range image variants only. No SKU, availability or pack-quantity changes. */
 export const rangeMediaVariants: Partial<Record<string, readonly MediaAsset[]>> = {
-  "750ml-glass-bottle": [storefrontMedia.bottle750, { label: "Proposed alternative 750 ml packaging", alt: "Proposed alternative ROCK-TAMA 750 ml bottle packaging, not confirmed glass packaging", src: "/images/hero/bottle-750ml-rock-tama.webp", aspect: storefrontMedia.bottle750.aspect, shape: "bottle" }],
-  "1-5l-bottle": [storefrontMedia.bottle15, { label: "Alternative 1.5 L bottle artwork", alt: "Alternative ROCK-TAMA 1.5 litre bottle artwork with a green label and gold cap", src: "/images/hero/bottle-1-5l.webp", aspect: storefrontMedia.bottle15.aspect, shape: "bottle" }],
+  "750ml-glass-bottle": [storefrontMedia.bottle750, { label: "Proposed alternative 750 ml packaging", alt: "Proposed alternative ROCK-TAMA 750 ml bottle packaging with a blue label and blue cap, not confirmed glass packaging", src: "/images/hero/bottle-750ml-rock-tama.webp", aspect: storefrontMedia.bottle750.aspect, shape: "bottle" }],
+  "1-5l-bottle": [storefrontMedia.bottle15, { label: "Alternative 1.5 L bottle artwork", alt: "Alternative ROCK-TAMA 1.5 litre bottle artwork with a blue label and blue cap", src: "/images/hero/bottle-1-5l.webp", aspect: storefrontMedia.bottle15.aspect, shape: "bottle" }],
   "carton-packs": [storefrontMedia.cartons,
     ...["carton-closed-front", "carton-closed-angle", "carton-open-row", "carton-open-angle", "carton-closed-wide", "carton-closed-side"].map(name => ({
       label: "Alternative carton packaging artwork", alt: `Proposed ROCK-TAMA carton packaging — ${name.replaceAll("-", " ")}`,

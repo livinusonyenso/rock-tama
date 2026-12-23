@@ -1,7 +1,7 @@
 export type GalleryImage={src:string;alt:string;label:string;scene?:boolean;detail?:"top"|"label";concept?:boolean};
 const bottle=(src:string,size:string):GalleryImage[]=>[
  {src,alt:`Proposed ROCK-TAMA ${size} packaging concept`,label:"Bottle",scene:true,concept:true},
- {src,alt:`Gold cap detail of proposed ROCK-TAMA ${size} bottle`,label:"Cap detail",detail:"top",concept:true},
+ {src,alt:`Blue cap detail of proposed ROCK-TAMA ${size} bottle`,label:"Cap detail",detail:"top",concept:true},
  {src,alt:`Label detail of proposed ROCK-TAMA ${size} bottle`,label:"Label detail",detail:"label",concept:true},
  {src:"/images/origin/origin-landscape.webp",alt:"Illustrated landscape with trees, hills and a stream",label:"Origin illustration"},
 ];
