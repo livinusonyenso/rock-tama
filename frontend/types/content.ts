@@ -15,6 +15,8 @@ export type RouteKey =
   | "wholesale"
   | "franchise"
   | "insurance"
+  | "export"
+  | "partnerWithUs"
   | "ourStory"
   | "quality"
   | "contact"

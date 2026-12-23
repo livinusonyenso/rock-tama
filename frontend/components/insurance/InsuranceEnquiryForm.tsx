@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useEffect, useRef, type ReactNode } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { submitInsuranceEnquiry } from "@/app/insurance/actions";
+import { FormField as Field } from "@/components/forms/FormField";
 import { buttonClassName } from "@/components/ui/button-styles";
 import { insuranceCoverOptions } from "@/content/insurance";
 import { HONEYPOT_FIELD } from "@/lib/enquiry";
@@ -157,28 +158,5 @@ export function InsuranceEnquiryForm({ type }: { type: InsuranceEnquiryType }) {
         </button>
       </div>
     </form>
-  );
-}
-
-type FieldProps = { label: string; id: string; error?: string; hint?: string; wide?: boolean; children: ReactNode };
-
-function Field({ label, id, error, hint, wide = false, children }: FieldProps) {
-  return (
-    <div className={wide ? "sm:col-span-2" : undefined}>
-      <label htmlFor={id} className="block text-base font-semibold text-ink-900">
-        {label}
-      </label>
-      {hint && (
-        <p id={`${id}-hint`} className="mt-1 text-sm text-ink-500">
-          {hint}
-        </p>
-      )}
-      {children}
-      {error && (
-        <p id={`${id}-error`} className="mt-2 text-sm text-error">
-          {error}
-        </p>
-      )}
-    </div>
   );
 }

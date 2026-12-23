@@ -80,3 +80,18 @@ export const homeCertificates = {
     },
   ] satisfies CertificateDocument[],
 };
+
+/** D-165: shown on /export only. Redacted copy (signature hidden) made by scripts/prepare-certificates.mjs. */
+export const exportCertificate = {
+  id: "nepc-exporter-registration",
+  title: "NEPC Exporters' Registration Certificate",
+  issuer: "Nigerian Export Promotion Council (NEPC)",
+  claim: "nepcExporterRegistration",
+  reference: { label: "RE No.", value: "0046446" },
+  subject: "Pillar Pole Limited, the company behind ROCK TAMA, is a registered exporter with the NEPC.",
+  issuedOn: "2026-12-03",
+  expiresOn: "2028-12-02",
+  file: "/certificates/nepc-exporter-registration-0046446.pdf",
+  thumbnail: { src: "/images/certificates/nepc-exporter-registration-0046446.webp", width: 720, height: 1018, alt: "NEPC Exporters' Registration Certificate RE No. 0046446 for Pillar Pole Limited" },
+} satisfies CertificateDocument;
+

@@ -1,18 +1,24 @@
 import "server-only";
 import { productBySlug } from "@/content/products";
 import { MIXED_PRODUCTS, type Enquiry } from "@/lib/enquiry";
+import type { ExportEnquiry } from "@/lib/export-enquiry";
 import { coverLabel, type InsuranceEnquiry } from "@/lib/insurance-enquiry";
 
 type Stamp = { reference: string; receivedAt: string };
 export type WholesaleEnquiryRecord = Enquiry & Stamp;
 /** D-164: insurance enquiries carry `type` ("cover" or "advertise"); wholesale records have none. */
 export type InsuranceEnquiryRecord = InsuranceEnquiry & Stamp;
-export type EnquiryRecord = WholesaleEnquiryRecord | InsuranceEnquiryRecord;
+/** D-165: export enquiries (`type: "export"`). */
+export type ExportEnquiryRecord = ExportEnquiry & Stamp;
+export type EnquiryRecord = WholesaleEnquiryRecord | InsuranceEnquiryRecord | ExportEnquiryRecord;
 
 export const productLabel = (slug: string) =>
   slug === MIXED_PRODUCTS ? "Several products" : (productBySlug(slug)?.name ?? slug);
 
 export function enquirySubject(record: EnquiryRecord): string {
+  if ("type" in record && record.type === "export") {
+    return `Export enquiry ${record.reference}: ${productLabel(record.product)}, ${record.quantity} to ${record.country} (${record.company})`;
+  }
   if ("type" in record) {
     return record.type === "cover"
       ? `Goods insurance request ${record.reference}: ${coverLabel(record.cover)} (${record.name})`
@@ -23,6 +29,24 @@ export function enquirySubject(record: EnquiryRecord): string {
 
 export function enquiryText(record: EnquiryRecord): string {
   const head = [`Reference: ${record.reference}`, `Received: ${record.receivedAt}`, ""];
+  if ("type" in record && record.type === "export") {
+    return [
+      ...head,
+      "EXPORT ENQUIRY",
+      "",
+      `Company: ${record.company}`,
+      `Contact person: ${record.name}`,
+      `Email: ${record.email}`,
+      `Phone: ${record.phone}`,
+      `Destination country: ${record.country}`,
+      `Collection / delivery point: ${record.collection || "(not given)"}`,
+      `Product: ${productLabel(record.product)}`,
+      `Quantity: ${record.quantity}`,
+      "",
+      "Details:",
+      record.message || "(none)",
+    ].join("\n");
+  }
   if ("type" in record && record.type === "cover") {
     return [
       ...head,

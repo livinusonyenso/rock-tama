@@ -37,6 +37,12 @@ const documents = [
     source: 'certificate/ROCK TAMA RAW WATER.pdf',
     redact: { 2: { signature: px(245, 1498, 345, 105) } },
   },
+  {
+    // D-165: NEPC Exporters' Registration Certificate (Pillar Pole Limited), shown on /export. Only the signature is private.
+    slug: 'nepc-exporter-registration-0046446',
+    source: 'certificate/PILLAR POLE LIMITED-certificate.pdf',
+    redact: { 1: { signature: px(822, 1432, 222, 100) } },
+  },
 ];
 
 const images = [

@@ -1,6 +1,6 @@
 # Session Handoff
 
-**Insurance (D-164), 2026-12-23:** `/insurance` "Insure your goods" is live in the nav (after Franchise): goods-insurance request form, partners "Coming soon", insurer advertising form, disclaimer. Enquiries use the wholesale delivery (`.data/enquiries.jsonl` locally, records carry `type`). Journeys: `scripts/insurance-check.config.mjs`. Next (approved direction, needs a briefing): "Partner With Us" dropdown with Insurance, Export (new page), Franchise. Not deployed.
+**Partners (D-164/D-165), 2026-12-23:** nav "Partner With Us" ▾ (Insurance, Export, Franchise; `/partner-with-us` before JS). `/insurance`: goods-insurance request, partners "Coming soon", insurer advertising form. `/export`: all packs, no minimum, NEPC certificate RE 0046446 (redacted copy via `scripts/prepare-certificates.mjs`, valid to 2 Dec 2028), export enquiry with destination and optional collection point. All enquiries use the wholesale delivery (records carry `type`). Journeys: `scripts/insurance-check.config.mjs`, `scripts/partners-check.config.mjs` (the harness Enter key does not press buttons: open dropdowns by click). Not deployed.
 
 **Commerce live (D-163), 2026-12-21:** step a shipped (API reads `COMMERCE_TOKEN_SECRET_FILE`; `deploy.sh` fetches the SSM secret). Step b (compose: API secret + `DEPLOY_MODE: production`, web `COMMERCE_API: enabled`) waits for the owner to create SSM `/rocktama/staging/commerce-token-secret`. Then create the first admin (runbook "Commerce on the live site").
 

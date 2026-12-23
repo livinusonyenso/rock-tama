@@ -14,8 +14,16 @@ export const mainNav: readonly NavItem[] = [
     ],
   },
   { label: "Wholesale", route: "wholesale" },
-  { label: "Franchise", route: "franchise" },
-  { label: "Insurance", route: "insurance" }, // D-164
+  {
+    // D-165: partner pages grouped; the parent opens /partner-with-us before JavaScript (like Shop → /shop).
+    label: "Partner With Us",
+    route: "partnerWithUs",
+    children: [
+      { label: "Insurance", route: "insurance" },
+      { label: "Export", route: "export" },
+      { label: "Franchise", route: "franchise" },
+    ],
+  },
   { label: "Our Story", route: "ourStory" },
   { label: "Quality", route: "quality" },
   { label: "Contact", route: "contact" },

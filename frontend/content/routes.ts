@@ -15,6 +15,8 @@ export const routes: Record<RouteKey, RouteDefinition> = {
   wholesale: { status: "live", path: "/wholesale" }, // F1: working enquiry flow
   franchise: { status: "live", path: "/franchise" },
   insurance: { status: "live", path: "/insurance" }, // D-164: insure your goods + insurer advertising enquiries
+  export: { status: "live", path: "/export" }, // D-165: export enquiries + NEPC exporter registration
+  partnerWithUs: { status: "live", path: "/partner-with-us" }, // D-165: overview behind the "Partner With Us" dropdown
   ourStory: { status: "live", path: "/our-story" }, // D-140: own page (was the /#origin homepage anchor)
   quality: { status: "live", path: "/quality" }, // D-140: own page (was the /#quality homepage anchor)
   contact: { status: "live", path: "/contact" }, // D-111: WhatsApp + email (placeholders until supplied)

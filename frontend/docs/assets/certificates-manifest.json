@@ -81,6 +81,30 @@
       }
     },
     {
+      "slug": "nepc-exporter-registration-0046446",
+      "thumbnail": {
+        "path": "public/images/certificates/nepc-exporter-registration-0046446.webp",
+        "width": 720,
+        "height": 1018,
+        "bytes": 117126
+      },
+      "source": "certificate/PILLAR POLE LIMITED-certificate.pdf",
+      "sourceSha256": "57d04cb3c7ec75bd9d9801c211c5c871c77899db2d3e4ca26cf797b398f12358",
+      "sourceBytes": 740781,
+      "pdf": {
+        "path": "public/certificates/nepc-exporter-registration-0046446.pdf",
+        "pages": 1,
+        "bytes": 502470,
+        "dpi": 200,
+        "textLayer": false
+      },
+      "redacted": {
+        "1": [
+          "signature"
+        ]
+      }
+    },
+    {
       "slug": "son-mancap-award-2026",
       "thumbnail": {
         "path": "public/images/certificates/son-mancap-award-2026.webp",

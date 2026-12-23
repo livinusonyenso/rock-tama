@@ -1,6 +1,7 @@
 /**
- * D-164: /insurance ("Insure your goods") and the Insurance nav link. Page structure at every width, nav fit on the
- * desktop widths where the full nav shows, both enquiry forms end to end (dev-file store, no-JS, Resend mock).
+ * D-164: /insurance ("Insure your goods"). Page structure at every width and both enquiry forms end to end (dev-file
+ * store, no-JS, Resend mock). The nav checks moved to partners-check.config.mjs when Insurance went under
+ * "Partner With Us" (D-165).
  */
 const COVER = 'form[aria-label="Insurance request"]';
 const ADVERTISE = 'form[aria-label="Insurance company enquiry"]';
@@ -54,24 +55,6 @@ export function insuranceJourneys() {
         { name: "field ids unique across both forms", js: "(()=>{const ids=[...document.querySelectorAll('main [id]')].map(e=>e.id);return ids.length===new Set(ids).size})()" },
         { name: "no horizontal overflow", js: "document.documentElement.scrollWidth<=innerWidth+1" },
       ],
-    },
-    {
-      // The full nav shows from lg when the header is at least 58rem wide; check the new item fits on one row.
-      kind: "functional", name: "insurance-nav-desktop", page: "home", selector: "body > header", viewports: ["laptop", "large", "hd", "desktop"],
-      expect: [
-        { name: "header nav has Insurance after Franchise", js: "[...document.querySelectorAll('header nav[aria-label=Main] > ul > li')].map(li=>li.textContent.trim()).join('|').includes('Franchise|Insurance|Our Story')" },
-        { name: "nav items, divider and actions fit on one row inside the header (no wrap, no overflow)", js: "(()=>{const lis=[...document.querySelectorAll('header nav[aria-label=Main] > ul > li')].filter(li=>li.checkVisibility());if(lis.length!==8)return 'expected 8 visible nav items, got '+lis.length;const mid=r=>r.top+r.height/2;const c0=mid(lis[0].getBoundingClientRect());const oneRow=lis.every(li=>Math.abs(mid(li.getBoundingClientRect())-c0)<=4);const hdr=document.querySelector('body > header').getBoundingClientRect();const last=document.querySelector('header [href=\"/checkout\"]')?.getBoundingClientRect();const ok=oneRow && lis.every(li=>li.getBoundingClientRect().height<60) && (!last || last.right<=hdr.right) && document.documentElement.scrollWidth<=innerWidth+1;return ok || JSON.stringify({mids:lis.map(li=>mid(li.getBoundingClientRect())),h:lis.map(li=>li.getBoundingClientRect().height),last:last&&last.right,hdr:hdr.right})})()" },
-      ],
-    },
-    {
-      kind: "functional", name: "insurance-nav-click", page: "home", viewports: ["desktop"],
-      actions: [{ click: 'header nav a[href="/insurance"]' }, { waitFor: "location.pathname==='/insurance' && [...document.querySelectorAll('main')].some(m=>m.checkVisibility() && m.querySelector('#insurance-heading'))" }],
-      expect: [{ name: "Insurance link opens /insurance and is marked current", js: "document.querySelector('header nav a[href=\"/insurance\"]')?.getAttribute('aria-current')==='page'" }],
-    },
-    {
-      kind: "functional", name: "insurance-nav-mobile", page: "home", viewports: ["mobile"],
-      actions: [{ click: 'button[aria-controls="mobile-nav"]' }, { click: '#mobile-nav a[href="/insurance"]' }, { waitFor: "location.pathname==='/insurance' && !document.getElementById('mobile-nav').open" }],
-      expect: [{ name: "drawer Insurance opens the page and closes the drawer", js: "[...document.querySelectorAll('main')].some(m=>m.checkVisibility() && m.querySelector('#insurance-heading'))" }],
     },
     {
       ...fn, name: "insurance-cover-empty", viewports: ["mobile"],
