@@ -466,3 +466,7 @@ Every bottle, carton, pallet and waterfall image now resolves to `public/images/
 ## 2026-12-23: "750 ml Bottle" (D-168)
 
 Renamed from "750 ml Glass Bottle" (the product is a PET bottle per NAFDAC); URL unchanged. Tests updated. Verified: tsc, lint, build; product/shop/menu journeys 249 passed / 3 failed (`mobile-shop-list` counts every drawer group's links, stale since D-165; fails identically before this change). Certificate privacy recommendations recorded in D-168, pending owner decision.
+
+## 2026-12-23: Live deploy of D-163…D-168; /orders 404 fix
+
+Pushed `main` to `refactor/frontend-backend-structure` (owner request); "Deploy ROCK-TAMA staging" run 51344748924 succeeded (check + deploy, HTTPS verified). Live checks: /, /insurance, /export, /partner-with-us, /shop/750ml-glass-bottle ("750 ml Bottle"), herob images, NEPC PDF all 200; API /health/ready ok. `/orders` was still 404: `OrderList` read `COMMERCE_API` before any request-time API, so the build (variable unset) prerendered `notFound()`. Fixed with `await connection()` (same pattern as the other commerce pages). Reproduced and verified locally with a `COMMERCE_API=off` build started with `enabled` (404 → 200 "Your orders"; with commerce off still "could not be found", noindex). Commerce order journeys not run (local API not running). Fix not yet pushed.

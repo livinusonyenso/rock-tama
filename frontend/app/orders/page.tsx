@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Container } from "@/components/ui/Container";
 import { currentAccount } from "@/lib/server/api";
 import { commerceCall, commerceEnabled, naira, readOrder, rememberedOrderNumbers, type OrderSummary, type Paged } from "@/lib/server/commerce-api";
@@ -26,6 +27,8 @@ export default function OrdersPage() {
 const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Africa/Lagos" });
 
 async function OrderList() {
+  // Read COMMERCE_API at request time: without this the build (where it is unset) prerenders a permanent 404.
+  await connection();
   if (!commerceEnabled()) notFound();
   const account = await currentAccount();
   // D-159: pending drivers and distributors are signed in for their own purchases too (currentAccount() only

@@ -1,5 +1,7 @@
 # Session Handoff
 
+**Live 2026-12-23:** D-163 (commerce on) to D-168 deployed (run 51344748924). `/orders` 404 fixed locally with `connection()` (build had baked `notFound()`); push pending owner approval. Certificate privacy recommendations in D-168 await the owner. Commerce is live: create the first admin (runbook "Commerce on the live site").
+
 **herob images (D-167), 2026-12-23:** all bottle/carton/pallet/waterfall pictures point to `public/images/herob` (web copies in `herob/site/`, rerun `node scripts/prepare-herob-images.mjs`). Pack of 12, 12 × 1.5 L, pallet and wholesale hero are composites until real photos arrive; carton copy has unproven statements removed. Old image files kept, unreferenced.
 
 **Blue-cap bottles (D-166), 2026-12-23:** hero, range alternates and shop gallery use the owner's blue-cap artwork (sources in `docs/assets/source/hero-carousel/blue-*`, rerun `node scripts/prepare-hero-carousel-images.mjs`). Owner to confirm the 1.5 L image (same shape as 750 ml) and maybe supply cleaner occasion composites. `public/images/herob/` and `currentProduct/` are uncommitted working folders. After replacing an image under the same name, clear `.next/cache/images` and the test Chrome cache before screenshots.
