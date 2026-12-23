@@ -139,7 +139,7 @@ export async function AdminDashboard() {
           </div>
 
           <section aria-labelledby="actions-heading" className="relative isolate min-w-0 overflow-hidden rounded-card bg-forest-850 p-5 text-on-dark">
-            <Image src="/images/hero/waterfall-bg.webp" alt="" aria-hidden="true" fill sizes="(min-width: 1280px) 60vw, 100vw" className="-z-20 object-cover object-[50%_80%] opacity-35" />
+            <Image src="/images/herob/waterfall-bg.webp" alt="" aria-hidden="true" fill sizes="(min-width: 1280px) 60vw, 100vw" className="-z-20 object-cover object-[50%_80%] opacity-35" />
             <h2 id="actions-heading" className="font-serif text-2xl font-bold">Quick Actions</h2>
             <ul className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
               {([

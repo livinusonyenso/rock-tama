@@ -458,3 +458,7 @@ Header now Home · Shop · Wholesale · Partner With Us ▾ (Insurance, Export, 
 ## 2026-12-23: Blue-cap bottle artwork (D-166)
 
 Hero slides, homepage range alternates and shop gallery now use the owner's blue-cap bottles (750 ml, 1.5 L, wedding, memorial, coronation) and a 2× waterfall background, via `scripts/prepare-hero-carousel-images.mjs` from archived sources. Alt text updated. Verified: tsc, lint, build; hero/carousel/range/shop/product/custom-label/checkout/account journeys 644 passed / 22 failed, the same 22 failing on the previous commit (stale hero CTA expectation, storefront-images asset list, account-login availability text, two mobile carousel CTA waits); screenshots of all five slides, product page and range cards reviewed after clearing image caches. Open: confirm the 1.5 L image; occasion artwork has visible label-patch edges. Not deployed.
+
+## 2026-12-23: All bottle and carton pictures from public/images/herob (D-167)
+
+Every bottle, carton, pallet and waterfall image now resolves to `public/images/herob` (web copies in `herob/site/` from `scripts/prepare-herob-images.mjs`; composites for the pack of 12, 12 × 1.5 L and pallet/wholesale scene; carton copy without unproven statements). Tests updated to the new images (range galleries 2/2/3/2, nine images; shop pack/carton; wholesale and hero backgrounds). Verified: tsc, lint, build; 733 passed / 8 failed, the 8 being the known stale hero-CTA check (7) and an image count fixed and rerun 31/31; screenshots of range cards, shop packs, carton, wholesale hero reviewed. Not deployed.

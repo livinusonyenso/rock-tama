@@ -4,7 +4,7 @@ import {useEffect,useRef,useState,type RefObject} from "react";
 import type {GalleryImage} from "@/content/shop-gallery";
 import styles from "./shop-experience.module.css";
 function Picture({image,priority=false,zoom=false}:{image:GalleryImage;priority?:boolean;zoom?:boolean}){return <>
- {image.scene && <Image src="/images/hero/waterfall-bg.webp" alt="" fill preload={priority} sizes={zoom?"90vw":"(min-width: 1024px) 50vw, 100vw"} className="object-cover" />}
+ {image.scene && <Image src="/images/herob/waterfall-bg.webp" alt="" fill preload={priority} sizes={zoom?"90vw":"(min-width: 1024px) 50vw, 100vw"} className="object-cover" />}
  <Image src={image.src} alt={image.alt} fill preload={priority} sizes={zoom?"(min-width: 1024px) 700px, 90vw":"(min-width: 1024px) 550px, 90vw"} className={image.detail?styles.detail:image.scene?styles.bottle:styles.contain} style={image.detail?{objectPosition:image.detail==="top"?"center top":"center 58%"}:undefined} />
  </>}
 export function ProductGallery({images,enhanced}:{images:GalleryImage[];enhanced:boolean}){

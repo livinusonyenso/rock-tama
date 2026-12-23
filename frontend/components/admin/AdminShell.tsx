@@ -53,7 +53,7 @@ export function AdminShell({ current, adminName, children }: Props) {
       <aside aria-label="Admin navigation" className="isolate hidden w-56 shrink-0 flex-col overflow-hidden bg-forest-950 text-on-dark md:sticky md:top-0 md:flex md:h-screen lg:w-64">
         {/* Own absolute layer: next/image `fill` needs a relative/absolute parent, and the sidebar itself is sticky (D-129). */}
         <div aria-hidden="true" className="absolute inset-0 -z-10">
-          <Image src="/images/hero/waterfall-bg.webp" alt="" fill loading="eager" sizes="256px" className="object-cover object-[70%_100%] opacity-90" />
+          <Image src="/images/herob/waterfall-bg.webp" alt="" fill loading="eager" sizes="256px" className="object-cover object-[70%_100%] opacity-90" />
           <div className="absolute inset-0 bg-linear-to-b from-forest-950 from-55% via-forest-950/80 to-forest-950/10" />
         </div>
         <div className="flex flex-col items-center px-6 pt-6 pb-4">
