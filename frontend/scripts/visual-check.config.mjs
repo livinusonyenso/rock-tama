@@ -928,6 +928,10 @@ function functionalJourneys() {
         {name:"the nav marks this page as current",js:"[...document.querySelectorAll('header nav a[aria-current=page]')].some(a=>a.getAttribute('href')===location.pathname)"}],
     })),
     {
+      ...base,name:"our-story-narrative",page:"ourStory",viewports:["mobile","desktop"],
+      expect:[{name:"D-171 owner narrative: four paragraphs between the page header and the Origin section, tied to a verified claim",js:"(()=>{const s=document.querySelector('section#our-story-standard');return !!s && s.querySelectorAll('p').length>=4 && s.dataset.claim==='ourStoryPositioning' && s.dataset.claimStatus==='verified' && s.compareDocumentPosition(document.querySelector('section#origin'))===4 && document.documentElement.scrollWidth<=innerWidth+1})()"}],
+    },
+    {
       ...base,name:"quality-navigation",page:"shop",viewports:["desktop"],
       actions:[{click:'header nav a[href="/quality"]'},{waitFor:"location.pathname==='/quality' && [...document.querySelectorAll('main')].some(m=>m.checkVisibility() && m.querySelector('#quality'))"}],
       expect:[{name:"Quality header link opens the Quality page (D-140), not a homepage scroll",js:"location.hash==='' && !![...document.querySelectorAll('main')].find(m=>m.checkVisibility()).querySelector('section#origin,section#quality')"}],

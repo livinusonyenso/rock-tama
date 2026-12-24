@@ -602,3 +602,12 @@ Certificate review (owner asked which should not be public): signatures, PIN and
 ## D-170 — Okeson 75 cl table water report removed from the homepage
 
 **APPROVED 2026-12-23 (owner: "remove Certificate of Analysis: Table Water (75 cl) and leave Certificate of Analysis: Raw Water").** The `lab-analysis-table-water` card is removed from `content/certificates.ts`; the homepage Certificates section shows four cards (NAFDAC, SON MANCAP, Okeson raw water, Kazlat treated water). The claim `labAnalysisTableWater` stays in the register as evidence but is no longer shown. The redacted PDF and thumbnail stay in `public/`, so they remain reachable by direct URL until the owner asks for them to be taken down. `scripts/visual-check.config.mjs` now expects four documents.
+
+## D-171 — Our Story narrative "The ROCK-TAMA Standard" (owner positioning copy, published as written)
+
+**APPROVED 2026-12-24 (owner supplied the four paragraphs, asked to "add … in our story", then chose option A: "i approve a").** Before approving, the owner was told which statements the lab reports do not support: "among the very few true natural spring waters in the world", "in full alignment with … the World Health Organisation, as well as all relevant local and international laboratories and regulatory authorities" (the Okeson and Kazlat reports test against NIS 977:2017 and NIS 554:2015, not WHO), "ultra-pure" (removed in D-161) and "zero turbidity" / "crystal clarity" (removed from the carton copy in D-167/D-168). Low TDS is backed by the lab reports (claim `lowTds`). The other options were a softened wording or holding those statements back.
+
+- Copy in `content/home.ts` (`ourStoryNarrative`), rendered by `components/our-story/StoryNarrative.tsx` (Server Component, no motion) between the `/our-story` page header and the Origin section. The homepage is unchanged.
+- The owner's wording is kept, except the brand is written "ROCK-TAMA" (the owner wrote "Rock-Tama") to match the rest of the site.
+- New claim `ourStoryPositioning` is marked `verified` on the owner's say-so, with that recorded as its evidence. This **reverses D-013/D-161 for this copy only**. The section carries `data-claim`.
+- Visual check `our-story-narrative` was added to `scripts/visual-check.config.mjs`.

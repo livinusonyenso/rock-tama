@@ -1,6 +1,6 @@
 # Progress
 
-_Last updated: 2026-12-21_
+_Last updated: 2026-12-24_
 
 ## Current state
 
@@ -14,6 +14,7 @@ _Last updated: 2026-12-21_
 
 | Date | Task | Verification |
 |---|---|---|
+| 2026-12-24 | **D-171 Our Story narrative**: owner's four-paragraph "The ROCK-TAMA Standard" copy on `/our-story` (between the header and Origin), published as written on owner approval (option A); claim `ourStoryPositioning` registered as owner-verified | lint ✓ · `npx tsc --noEmit` ✓ · `npm run build` ✓ · `verify:visual --section ourStory-page,our-story-narrative,nav-routes-only` 96/96 · desktop and mobile screenshots reviewed |
 | 2026-12-21 | **D-163 step a, commerce secret plumbing**: API reads `COMMERCE_TOKEN_SECRET_FILE`; `deploy.sh` fetches SSM `/rocktama/staging/commerce-token-secret` once for releases whose compose uses it; runbook section "Commerce on the live site" | backend unit 45/45; `bash -n deploy.sh`; local API started from a secret file serves commerce routes (`/api/v1/orders` 401, not 404), both forms together refused. Step b (compose turns commerce on) waits for the owner's SSM parameter |
 | 2026-12-21 | **D-162 public live site**: production build mode for the web image (removes noindex), payments strict on any host (no test gateway; checkout asks to order by phone/WhatsApp without Paystack), robots.txt, sitemap.xml, metadataBase/Open Graph/canonical, Organization JSON-LD | lint, tsc pass; `DEPLOY_MODE=production` build + `next start`: no X-Robots-Tag, robots.txt allows public pages with sitemap, sitemap lists 11 URLs, OG/canonical/JSON-LD in the homepage HTML, checkout shows the notice; browser journeys 297/305 (7 = stale `hero CTAs` check that expects /shop,/wholesale but the live hero has used /shop,/custom-labels since before this change; 1 = known `/checkout` fonts flake) |
 | 2026-12-21 | **D-161 launch content**: six lab-backed claims verified (Okeson reports, owner-confirmed) with corrected wording (TDS 7–8 mg/L, pH 6.6, unobjectionable taste); unproven claims, ISO badge code, closed-carton artwork, sample testimonials, "#" social icons and demo bank transfer removed or hidden | lint, tsc, build pass; browser: home sections + checkout pay 356/358, gallery + checkout functional 102/103, shop/product/quality/our-story/certificates 309/309 (the 3 failures are the known intermittent `/checkout` "fonts loaded" check); screenshots of trust strip, origin, quality, footer inspected; `unverifiedClaims()` 0 and `launchPlaceholders()` empty |

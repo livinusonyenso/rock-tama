@@ -1,5 +1,7 @@
 # Session Handoff
 
+**D-171, 2026-12-24:** `/our-story` now opens with the owner's "The ROCK-TAMA Standard" narrative (`ourStoryNarrative` in `content/home.ts`). The owner approved its unproven statements (WHO alignment, "very few in the world", ultra-pure, zero turbidity) as written; they are registered as owner-verified claim `ourStoryPositioning`. Committed, not pushed.
+
 **D-170, 2026-12-24:** Okeson 75 cl table water card removed; homepage shows four certificates. Committed, not pushed.
 
 **D-169, 2026-12-23:** Kazlat treated water report (Cert 4050) published as the fifth certificate; raw water report (low pH) private in `certificate/`. 750 ml image is `herob/rock-tama-bottle(-small).webp`. Deployed 2026-12-24 with the `/orders` fix (run 51575064103): `/orders` 200, Kazlat PDF and new bottle images live, old full water report 404.
