@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type {ReactNode} from "react";
 import {ShopProductExperience} from "@/components/shop/ShopProductExperience";
 import {Container} from "@/components/ui/Container";
 import {ProductCard} from "@/components/ui/ProductCard";
@@ -25,10 +26,12 @@ type ShopStorefrontProps={
  initialVariant?:string;
  /** Last breadcrumb item: the product name on product URLs. */
  current?:string;
+ /** Extra sections after the storefront, inside <main> (D-172: sample designs on /shop only). */
+ children?:ReactNode;
 };
 
 /** The one shop UI for /shop and every product URL in the Shop menu (D-125). Server Component. */
-export function ShopStorefront({initialVariant,current="ROCK-TAMA — Natural Spring Water"}:ShopStorefrontProps){return <main id="main" className="flex-1 bg-ivory-50">
+export function ShopStorefront({initialVariant,current="ROCK-TAMA — Natural Spring Water",children}:ShopStorefrontProps){return <main id="main" className="flex-1 bg-ivory-50">
  <Container size="wide">
  <nav aria-label="Breadcrumb" className="pt-6 text-sm text-ink-700"><ol className="flex flex-wrap items-center gap-3"><li><Link href="/" aria-label="Home" className="focus-ring"><Icon name="building" className="size-4"/></Link></li><li aria-hidden="true">›</li><li><Link href="/shop" className="focus-ring">Shop</Link></li><li aria-hidden="true">›</li><li>Bottled Water</li><li aria-hidden="true">›</li><li aria-current="page">{current}</li></ol></nav>
  <ShopProductExperience key={initialVariant??"default"} initialVariant={initialVariant}/>
@@ -41,4 +44,5 @@ export function ShopStorefront({initialVariant,current="ROCK-TAMA — Natural Sp
  </div>
  <section aria-labelledby="related-products-heading" id="all-products" className="mt-10 border-t border-line-card pt-6"><div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-sm font-semibold uppercase tracking-eyebrow text-gold-700">You may also like</p><h2 id="related-products-heading" className="mt-2 font-serif text-3xl font-bold text-forest-850">Related Products</h2></div><Link href="/shop#all-products" className="text-sm font-semibold text-forest-850 underline focus-ring">View all products →</Link></div><ul className="mt-5 grid gap-4 md:grid-cols-2 min-[87.5rem]:grid-cols-4" data-shop-products>{listedProducts.map(p=><li key={p.slug}><ProductCard product={p} compactMedia showPackaging={false} layout="media-side" action={<ButtonLink href={productHref(p)} variant="outline-light" size="sm" surface="light">Shop now</ButtonLink>}/></li>)}<li><OfferCard title={homeProducts.distributorOffer.title} text={homeProducts.distributorOffer.text} titleStyle="italic" media={homeProducts.distributorOffer.media} compactMedia layout="media-side" action={<ButtonLink href="/wholesale" variant="outline-light" size="sm" surface="light">Request supply</ButtonLink>}/></li></ul></section>
  </Container>
+ {children}
  </main>}

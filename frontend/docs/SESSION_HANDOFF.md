@@ -1,5 +1,7 @@
 # Session Handoff
 
+**D-172, 2026-12-24:** `/shop` ends with "Coming soon: sample designs" (infant bottle, glass carafe; `content/samples.ts`). Not for sale; "Register your interest" goes to `/contact`. The infant image prints "Newborn safe / 0+ months" (owner accepted as a sample, claim `sampleInfantLabel`); swap in the corrected label when it exists (`node scripts/prepare-sample-images.mjs`). Committed, not pushed.
+
 **D-171, 2026-12-24:** `/our-story` now opens with the owner's "The ROCK-TAMA Standard" narrative (`ourStoryNarrative` in `content/home.ts`). The owner approved its unproven statements (WHO alignment, "very few in the world", ultra-pure, zero turbidity) as written; they are registered as owner-verified claim `ourStoryPositioning`. Committed, not pushed.
 
 **D-170, 2026-12-24:** Okeson 75 cl table water card removed; homepage shows four certificates. Committed, not pushed.

@@ -928,6 +928,13 @@ function functionalJourneys() {
         {name:"the nav marks this page as current",js:"[...document.querySelectorAll('header nav a[aria-current=page]')].some(a=>a.getAttribute('href')===location.pathname)"}],
     })),
     {
+      ...base,name:"shop-sample-designs",page:"shop",viewports:["small","mobile","tablet","desktop"],
+      actions:[{evaluate:"document.querySelector('[data-sample=infant-bottle]').scrollIntoView({block:'center',behavior:'instant'}); true"},{wait:700},{evaluate:"document.querySelector('[data-sample=glass-carafe]').scrollIntoView({block:'center',behavior:'instant'}); true"},{wait:700}],
+      expect:[
+        {name:"D-172 two sample designs at the end of /shop, each badged, with the no-claim note, an interest link to /contact and no price or basket button",js:"(()=>{const s=document.querySelector('main section#sample-designs');if(!s)return false;const cards=[...s.querySelectorAll('[data-sample]')];return cards.length===2 && cards.every(c=>/Sample, not yet available/i.test(c.textContent) && /makes no health or safety claim/.test(c.textContent) && [...c.querySelectorAll('a')].map(a=>a.getAttribute('href')).join()==='/contact' && !c.querySelector('button') && !/₦/.test(c.textContent)) && s.querySelector('[data-sample=infant-bottle]').dataset.claim==='sampleInfantLabel' && !s.nextElementSibling})()"},
+        {name:"sample images loaded and cards visible (reveal finished), no horizontal overflow",js:"[...document.querySelectorAll('#sample-designs img')].length===2 && [...document.querySelectorAll('#sample-designs img')].every(i=>i.complete&&i.naturalWidth>0) && [...document.querySelectorAll('#sample-designs [data-reveal]')].every(e=>e.dataset.reveal==='shown') && document.documentElement.scrollWidth<=innerWidth+1"}],
+    },
+    {
       ...base,name:"our-story-narrative",page:"ourStory",viewports:["mobile","desktop"],
       expect:[{name:"D-171 owner narrative: four paragraphs between the page header and the Origin section, tied to a verified claim",js:"(()=>{const s=document.querySelector('section#our-story-standard');return !!s && s.querySelectorAll('p').length>=4 && s.dataset.claim==='ourStoryPositioning' && s.dataset.claimStatus==='verified' && s.compareDocumentPosition(document.querySelector('section#origin'))===4 && document.documentElement.scrollWidth<=innerWidth+1})()"}],
     },

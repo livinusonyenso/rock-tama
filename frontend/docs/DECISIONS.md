@@ -611,3 +611,12 @@ Certificate review (owner asked which should not be public): signatures, PIN and
 - The owner's wording is kept, except the brand is written "ROCK-TAMA" (the owner wrote "Rock-Tama") to match the rest of the site.
 - New claim `ourStoryPositioning` is marked `verified` on the owner's say-so, with that recorded as its evidence. This **reverses D-013/D-161 for this copy only**. The section carries `data-claim`.
 - Visual check `our-story-narrative` was added to `scripts/visual-check.config.mjs`.
+
+## D-172 — "Coming soon" sample designs on /shop (infant bottle, glass carafe)
+
+**APPROVED 2026-12-24 (owner: "we want to add this somewhere in the platform as part of product people can" see; "this will be corrected on the real one, it's just a sample … we are not proving it"; then "go on").** Two owner-supplied AI concept images, shown as samples at the end of `/shop` (not Franchise, which is for business partners):
+
+- `content/samples.ts` + `components/shop/SampleProducts.tsx` (Server Component; cards use `Reveal`). `ShopStorefront` takes optional `children` so the section appears on `/shop` only, not on product URLs. Each card has a "Sample, not yet available" badge, the note "Sample design. Label wording is not final and makes no health or safety claim. Not for sale.", and a "Register your interest" link to `/contact`. No price, no basket action (D-066, D-168).
+- The infant image prints "For infants / Newborn safe / 0+ months". The owner was told this is a health claim about babies with no NAFDAC registration or evidence behind it, and accepted showing it as a sample. It is registered as claim `sampleInfantLabel` (owner-verified, sample only) and the card carries `data-claim`. **Replace or remove the image if the real label wording is not approved by NAFDAC.**
+- Images: sources in `docs/assets/source/samples/` (the infant one is a phone screenshot of the design); `node scripts/prepare-sample-images.mjs` writes `public/images/samples/*.webp` (900 px wide; the infant crop removes the phone status bar, the viewer's close button and its download bar; the label art is unchanged). Both cards show the image at 2:3 (cover).
+- Visual check `shop-sample-designs` (four widths).
