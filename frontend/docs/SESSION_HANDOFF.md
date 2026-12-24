@@ -1,5 +1,7 @@
 # Session Handoff
 
+**Deployed 2026-12-24 (run 51675073677):** D-171 and D-172 live; `main` pushed (12 commits) and `refactor/frontend-backend-structure` fast-forwarded to `5cace1b` (that branch triggers the deploy). Checked on rocktamanaturalsprings.com: `/our-story` shows "The ROCK-TAMA Standard", `/shop` shows the two sample designs, product URLs do not, both sample images 200. Registration checklist given to the owner (NAFDAC for infant water/glass carafe/sachet/labels/adverts, renewal before 29 May 2027; NDPC + Privacy Policy; NIPOST courier; NAICOM for insurance referrals; trademark; tax); owner to decide the next task.
+
 **D-172, 2026-12-24:** `/shop` ends with "Coming soon: sample designs" (infant bottle, glass carafe; `content/samples.ts`). Not for sale; "Register your interest" goes to `/contact`. The infant image prints "Newborn safe / 0+ months" (owner accepted as a sample, claim `sampleInfantLabel`); swap in the corrected label when it exists (`node scripts/prepare-sample-images.mjs`). Committed, not pushed.
 
 **D-171, 2026-12-24:** `/our-story` now opens with the owner's "The ROCK-TAMA Standard" narrative (`ourStoryNarrative` in `content/home.ts`). The owner approved its unproven statements (WHO alignment, "very few in the world", ultra-pure, zero turbidity) as written; they are registered as owner-verified claim `ourStoryPositioning`. Committed, not pushed.
