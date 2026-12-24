@@ -474,3 +474,8 @@ Pushed `main` to `refactor/frontend-backend-structure` (owner request); "Deploy 
 ## 2026-12-23: Treated water report and new 750 ml sample bottle (D-169)
 
 Verified: tsc, lint, build; certificates, hero, carousel, range, shop, product and checkout journeys 430 passed / 15 failed, then certificate tests updated to five cards (149/150; the one checkout "fonts loaded" miss passed 52/52 on rerun); remaining failures are the known stale hero-CTA check (7). Published Kazlat PDF re-rendered and inspected (signatures, QR hidden). Screenshots of hero, certificates and range reviewed. Not pushed.
+
+## 2026-12-24: 75 cl table water report removed from the homepage (D-170)
+
+- The Okeson "Certificate of Analysis: Table Water (75 cl)" card is removed; Certificates shows four cards (NAFDAC, SON MANCAP, Okeson raw water, Kazlat treated water). Claim and redacted files kept.
+- Verified: lint, tsc, build pass; `verify:visual --section certificates` 98/98 (scroll loop now visits four cards); desktop screenshot reviewed (3 cards, then 1 on the second row from 1024 px).

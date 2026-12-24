@@ -57,17 +57,6 @@ export const homeCertificates = {
       thumbnail: { src: "/images/certificates/son-mancap-award-2026.webp", width: 720, height: 785, alt: "SON MANCAP 2026 National Quality Award for Rock Tama Table Water (bottled), Pillar Pole Limited, Anambra State" },
     },
     {
-      id: "lab-analysis-table-water",
-      title: "Certificate of Analysis: Table Water (75\u00a0cl)",
-      issuer: "Okeson & Chemical Associates Ltd, IPAN Registered Laboratory No. 0029",
-      claim: "labAnalysisTableWater",
-      reference: { label: "Standard", value: "NIS 977:2017" },
-      subject: "Bottled 75 cl sample, batch 022: physical, chemical and microbiological results satisfactory",
-      issuedOn: "2026-11-10",
-      file: "/certificates/lab-analysis-table-water-75cl-2026-11.pdf",
-      thumbnail: { src: "/images/certificates/lab-analysis-table-water-75cl-2026-11.webp", width: 720, height: 1018, alt: "First page of the Okeson laboratory Certificate of Analysis for ROCK-TAMA Table Water, 75 cl" },
-    },
-    {
       id: "lab-analysis-raw-water",
       title: "Certificate of Analysis: Raw Water",
       issuer: "Okeson & Chemical Associates Ltd, IPAN Registered Laboratory No. 0029",

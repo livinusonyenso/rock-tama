@@ -1,5 +1,7 @@
 # Session Handoff
 
+**D-170, 2026-12-24:** Okeson 75 cl table water card removed; homepage shows four certificates. Committed, not pushed.
+
 **D-169, 2026-12-23:** Kazlat treated water report (Cert 4050) published as the fifth certificate; raw water report (low pH) private in `certificate/`. 750 ml image is `herob/rock-tama-bottle(-small).webp`. Deployed 2026-12-24 with the `/orders` fix (run 51575064103): `/orders` 200, Kazlat PDF and new bottle images live, old full water report 404.
 
 **Live 2026-12-23:** D-163 (commerce on) to D-168 deployed (run 51344748924). `/orders` 404 fixed locally with `connection()` (build had baked `notFound()`); push pending owner approval. Certificate privacy recommendations in D-168 await the owner. Commerce is live: create the first admin (runbook "Commerce on the live site").
